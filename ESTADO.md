@@ -9,6 +9,7 @@ Landing cinematografica (index.html) + app PWA (app.html) + backend (server/). S
 
 ## Correr
 cd server && npm i && PORT=3100 DATA_DIR=./data npm start  ->  http://127.0.0.1:3100/app.html   (tests: npm test, 19 ok)
+Datos de prueba: `cd server && npm run seed` crea un hogar con Ana y 8 gastos y imprime el código (unirse como Tomás). Solo siembra si data/ esta vacio; data/ no va en git.
 OJO: el puerto 3000 lo usa Metabase en esta maquina.
 
 ## Pendiente

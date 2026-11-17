@@ -1,0 +1,10 @@
+[
+  {"desc":"Súper semanal","monto":87500,"cat":"Súper","p":0,"div":"igual","dias":2},
+  {"desc":"Cuenta de la luz","monto":42300,"cat":"Hogar","p":1,"div":"igual","dias":5},
+  {"desc":"Cena en el centro","monto":38900,"cat":"Salidas","p":0,"div":"igual","dias":6},
+  {"desc":"Bencina","monto":30000,"cat":"Transporte","p":1,"div":"igual","dias":9},
+  {"desc":"Farmacia","monto":15400,"cat":"Salud","p":0,"div":"igual","dias":12},
+  {"desc":"Cine","monto":18000,"cat":"Ocio","p":1,"div":"igual","dias":14},
+  {"desc":"Súper quincena","monto":64200,"cat":"Súper","p":1,"div":"igual","dias":17},
+  {"desc":"Internet","monto":24990,"cat":"Hogar","p":0,"div":"igual","dias":20}
+]
