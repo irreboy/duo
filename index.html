@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dúo — finanzas de pareja, claras</title>
+<meta name="theme-color" content="#140E24">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="nav">
+  <a class="logo" href="#top"><i></i><i></i>Dúo</a>
+  <a class="pill" href="app.html">Abrir app</a>
+</header>
+
+<main id="top">
+<!-- hero -->
+<section class="scene" id="hero" data-scene style="--h:260vh">
+  <div class="stage hero">
+    <div class="hero-in" id="heroIn">
+      <h1><span class="ln"><span>Dos sueldos.</span></span><span class="ln"><span>Una cuenta <em>clara</em>.</span></span></h1>
+      <p class="lead" id="heroLead">Dúo es la app de finanzas para pareja: gastos compartidos, un balance justo y metas en común.</p>
+      <a class="cta" id="heroCta" href="app.html">Probar la app</a>
+    </div>
+  </div>
+</section>
+
+<!-- boletas: papeles sueltos -> una sola cuenta -->
+<section class="scene" id="boletas" data-scene style="--h:480vh">
+  <div class="stage bo">
+    <canvas id="rc" aria-hidden="true"></canvas>
+    <div class="bo-t" id="boT1"><h2>Boletas, notas,<br>transferencias.</h2></div>
+    <div class="bo-t" id="boT2"><h2>Una sola <em>cuenta</em>.</h2><p>Todo lo que gastan, ordenado solo.</p></div>
+  </div>
+</section>
+
+<!-- juntos -->
+<section class="scene" id="juntos" data-scene style="--h:420vh">
+  <div class="stage juntos">
+    <div class="jt">
+      <div class="swap" id="swap1"><h2>Cada gasto,<br>de los dos.</h2></div>
+      <div class="swap" id="swap2"><h2>Se divide<br>como ustedes <em>decidan</em>.</h2></div>
+      <div class="splitw">
+        <div class="splitbar" role="img" aria-label="División del gasto entre Ana y Tomás"><i class="bB"></i><i class="bA" id="bA"></i></div>
+        <div class="splitlbl"><span><b class="dA"></b>Ana <strong id="pA">50</strong>%</span><span id="modo">Mitad y mitad</span><span><b class="dB"></b>Tomás <strong id="pB">50</strong>%</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- teléfono -->
+<section class="scene" id="phone" data-scene style="--h:560vh">
+  <div class="stage phones">
+    <div class="callouts">
+      <div class="co" data-i="0"><span class="k">Balance</span><h3>Quién le debe a quién, sin hacer cuentas.</h3></div>
+      <div class="co" data-i="1"><span class="k">Presupuesto</span><h3>Cada categoría contra su tope del mes.</h3></div>
+      <div class="co" data-i="2"><span class="k">Sin conexión</span><h3>Funciona offline y se instala como app.</h3></div>
+    </div>
+    <div class="phone" id="phoneEl">
+      <div class="notch"></div>
+      <div class="screen"><div class="sin" id="sin">
+        <div class="s-top"><div class="s-logo"><i></i><i></i>Dúo</div><span>Ajustes</span></div>
+        <div class="s-k">noviembre 2026 · balance</div>
+        <div class="s-card">
+          <div class="s-txt"><b>Tomás</b> le debe a <b>Ana</b></div>
+          <div class="s-num" id="sNum">$0</div>
+          <div class="s-bar"><i class="a"></i><i class="b"></i></div>
+          <div class="s-row"><span>Ana $480.900</span><span>Tomás $177.500</span></div>
+        </div>
+        <div class="s-k">por categoría</div>
+        <div class="s-cat"><div><span>Hogar</span><span class="over">$494.000 / $450.000</span></div><u class="over" style="--w:1"></u></div>
+        <div class="s-cat"><div><span>Súper</span><span>$68.500 / $300.000</span></div><u style="--w:.23"></u></div>
+        <div class="s-cat"><div><span>Salidas</span><span>$42.000 / $120.000</span></div><u style="--w:.35"></u></div>
+        <div class="s-cat"><div><span>Transporte</span><span>$35.000 / $90.000</span></div><u style="--w:.39"></u></div>
+        <div class="s-cat"><div><span>Salud</span><span>$18.900 / $60.000</span></div><u style="--w:.32"></u></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ticker -->
+<section class="ticker" id="ticker" aria-hidden="true">
+  <div class="row r1"><span>Arriendo · Súper · Cena · Bencina · Luz · Farmacia · Cine · Internet · </span><span>Arriendo · Súper · Cena · Bencina · Luz · Farmacia · Cine · Internet · </span></div>
+  <div class="row r2"><span>Mitad y mitad · Proporcional · Saldar · Presupuesto · Metas · Mitad y mitad · Proporcional · </span><span>Mitad y mitad · Proporcional · Saldar · Presupuesto · Metas · </span></div>
+</section>
+
+<!-- meta -->
+<section class="scene" id="meta" data-scene style="--h:340vh">
+  <div class="stage meta">
+    <div class="mt-txt"><h2>Metas que se llenan<br><em>de a dos</em>.</h2><p>Un objetivo, un aporte de cada uno, un solo avance.</p></div>
+    <div class="ring-w">
+      <svg viewBox="0 0 220 220" class="ring" aria-label="Viaje al sur, 41% de la meta">
+        <circle cx="110" cy="110" r="94" class="trk"/>
+        <circle cx="110" cy="110" r="94" class="prg" id="prg" pathLength="100" transform="rotate(-90 110 110)"/>
+      </svg>
+      <div class="ring-c"><div class="rn"><span id="rPct">0</span><small>%</small></div><div class="rl">Viaje al sur</div><div class="rs">$620.000 de $1.500.000</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- cierre -->
+<section class="scene" id="cierre" data-scene style="--h:240vh">
+  <div class="stage cierre">
+    <div class="ci" id="ci">
+      <h2>Cuentas claras,<br><em>pareja tranquila</em>.</h2>
+      <a class="cta big" href="app.html">Abrir Dúo</a>
+      <p class="mini">Maqueta de Vzion. Los datos se guardan solo en tu dispositivo.</p>
+    </div>
+  </div>
+</section>
+</main>
+<script src="landing.js"></script>
+</body>
+</html>

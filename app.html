@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dúo — finanzas de a dos</title>
+<meta name="theme-color" content="#140E24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="mini" id="mini" aria-hidden="true"><i class="dA"></i><span id="miniTxt"></span></div>
+
+<main id="app">
+  <header class="top">
+    <a class="logo" href="index.html" aria-label="Volver a la presentación"><i></i><i></i>Dúo</a>
+    <button class="ghost" id="btnAjustes">Ajustes</button>
+  </header>
+
+  <section class="view" id="v-resumen">
+    <div class="kicker"><span id="mesLbl"></span></div>
+    <div class="hero card" id="hero">
+      <div class="bal-txt" id="balTxt"></div>
+      <div class="num" id="balNum">$0</div>
+      <div class="split"><i id="sA"></i><i id="sB"></i></div>
+      <div class="split-lbl" id="splitLbl"></div>
+      <button class="btn pri" id="btnSaldar">Registrar pago entre nosotros</button>
+    </div>
+
+    <div class="kicker rv"><span>02</span> Gasto del mes</div>
+    <div class="card spend rv" id="spend">
+      <div class="ringw">
+        <svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="50" class="trk"/><circle cx="60" cy="60" r="50" class="prg" pathLength="100" transform="rotate(-90 60 60)"/></svg>
+        <div class="ringc"><span id="spPct">0</span><small>%</small></div>
+      </div>
+      <div class="spt"><span class="tag">Total conjunto</span><div class="num sm" id="spTot">$0</div><span class="spp" id="spPres"></span></div>
+    </div>
+
+    <div class="kicker rv"><span>03</span> Por categoría</div>
+    <div id="cats" class="cats"></div>
+  </section>
+
+  <section class="view" id="v-movs" hidden>
+    <div class="kicker"><span>01</span> Movimientos</div>
+    <div class="chips filt" id="filt"></div>
+    <div id="movs"></div>
+    <p class="nota hint">Desliza un movimiento hacia la izquierda para quitarlo.</p>
+  </section>
+
+  <section class="view" id="v-metas" hidden>
+    <div class="kicker"><span>01</span> Metas en común</div>
+    <div id="metas" class="metas"></div>
+    <button class="btn" id="btnMeta">+ Nueva meta</button>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="stamp" id="stamp" aria-hidden="true"><span id="stampTxt">A MANO</span></div>
+
+<div class="dock">
+  <nav class="tabs" id="tabs" aria-label="Secciones">
+    <i class="ind"></i>
+    <button data-v="resumen" class="on"><b>01</b>Resumen</button>
+    <button data-v="movs"><b>02</b>Movimientos</button>
+    <button data-v="metas"><b>03</b>Metas</button>
+  </nav>
+  <button class="plus" id="fab" aria-label="Agregar gasto">+</button>
+</div>
+
+<dialog class="sheet" id="dGasto">
+  <form id="fGasto" method="dialog">
+    <div class="grab"></div>
+    <div class="kicker">Nuevo gasto</div>
+    <label class="amt"><span>Monto (CLP)</span><div class="amt-w"><b>$</b><input id="inMonto" name="monto" inputmode="numeric" autocomplete="off" placeholder="0" required></div></label>
+    <label>Descripción<input name="desc" maxlength="60" autocomplete="off" placeholder="¿En qué fue?"></label>
+    <div class="lbl">Categoría</div><div class="chips" id="chCat"></div>
+    <div class="lbl">Pagó</div><div class="seg" id="sgPay"></div>
+    <div class="lbl">División</div>
+    <div class="seg" id="sgDiv"><button type="button" data-v="igual" class="on">50 / 50</button><button type="button" data-v="prop">Proporcional</button></div>
+    <p class="preview" id="pv"></p>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok" id="btnGuardar">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="dSaldar">
+  <form id="fSaldar" method="dialog">
+    <div class="grab"></div>
+    <div class="kicker">Pago entre nosotros</div>
+    <label>Quién paga<select name="de"></select></label>
+    <label class="amt"><span>Monto (CLP)</span><div class="amt-w"><b>$</b><input id="inSaldo" name="monto" inputmode="numeric" required></div></label>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Registrar</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="dMeta">
+  <form id="fMeta" method="dialog">
+    <div class="grab"></div>
+    <div class="kicker">Nueva meta</div>
+    <label>Nombre<input name="nombre" required maxlength="40" autocomplete="off" placeholder="Viaje, pie, notebook…"></label>
+    <label class="amt"><span>Objetivo (CLP)</span><div class="amt-w"><b>$</b><input id="inObj" name="objetivo" inputmode="numeric" required></div></label>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Crear</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="dAjustes">
+  <form id="fAjustes" method="dialog">
+    <div class="grab"></div>
+    <div class="kicker">Ajustes</div>
+    <div class="pair"><label>Persona A<input name="n0" required maxlength="20"></label><label>Ingreso A<input name="i0" type="number" min="0" inputmode="numeric"></label></div>
+    <div class="pair"><label>Persona B<input name="n1" required maxlength="20"></label><label>Ingreso B<input name="i1" type="number" min="0" inputmode="numeric"></label></div>
+    <p class="nota">Los ingresos solo se usan para la división proporcional. Todo se guarda en este dispositivo.</p>
+    <div class="acts"><button class="btn danger" value="reset" formnovalidate>Borrar todo</button><button class="btn pri" value="ok">Guardar</button></div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
