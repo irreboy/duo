@@ -1,0 +1,93 @@
+'use strict';
+const Fastify=require('fastify');const crypto=require('node:crypto');const fs=require('node:fs');const path=require('node:path');
+const D=require('../../domain.js');
+
+const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const genCode=()=>Array.from(crypto.randomBytes(8),b=>ALPHA[b%ALPHA.length]).join('');
+const fmtCode=c=>c.slice(0,4)+'-'+c.slice(4);
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
+const newToken=()=>crypto.randomBytes(32).toString('base64url');
+const mesHoy=()=>new Date().toISOString().slice(0,7);
+const pub=s=>{const{seen,...rest}=s;return rest};
+const view=s=>({state:pub(s),derived:D.derived(s,mesHoy())});
+
+const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
+// Solo estos archivos del directorio del cliente son públicos.
+const PUBLIC=/^\/(index\.html|app\.html|landing\.css|landing\.js|app\.css|app\.js|domain\.js|icons\.js|catalog\.js|sw\.js|manifest\.webmanifest|icon\.svg|icon-(192|512)\.png|brands\/[a-z0-9]+\.webp)$/;
+
+function buildApp({repo,clientDir,logger=false}){
+  const app=Fastify({logger,bodyLimit:256*1024,trustProxy:false});
+  const hits=new Map();
+  const limited=(ip,max=20)=>{const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length>max};
+
+  app.addHook('onRequest',async(req,reply)=>{
+    reply.header('X-Content-Type-Options','nosniff').header('Referrer-Policy','no-referrer')
+      .header('Access-Control-Allow-Origin','*').header('Access-Control-Allow-Headers','Authorization, Content-Type').header('Access-Control-Allow-Methods','GET,POST,OPTIONS');
+    if(req.method==='OPTIONS')return reply.code(204).send();
+  });
+  const auth=async(req,reply)=>{
+    const m=/^Bearer (\S+)$/.exec(req.headers.authorization||'');
+    const a=m&&await repo.authToken(sha(m[1]));
+    if(!a)return reply.code(401).send({error:'no autorizado'});
+    req.auth=a;
+  };
+
+  app.get('/api/health',async()=>({ok:true}));
+
+  app.post('/api/households',async(req,reply)=>{
+    if(limited(req.ip))return reply.code(429).send({error:'demasiadas solicitudes'});
+    const b=req.body||{};let nombre;
+    try{nombre=b.nombre==null?'Persona A':String(b.nombre).trim().slice(0,20)||'Persona A'}catch{return reply.code(400).send({error:'nombre inválido'})}
+    const state=D.emptyState([{n:nombre,i:0},{n:'Persona B',i:0}]);
+    let hid,token,code;
+    for(let i=0;;i++){
+      hid=crypto.randomBytes(12).toString('hex');token=newToken();code=genCode();
+      try{await repo.createHousehold({hid,code,tokenHash:sha(token),state});break}
+      catch(e){if(i>=4||e.message!=='código en uso')throw e}
+    }
+    return reply.code(201).send({token,p:0,code:fmtCode(code),...view({...state,version:1})});
+  });
+
+  app.post('/api/join',async(req,reply)=>{
+    if(limited(req.ip,10))return reply.code(429).send({error:'demasiadas solicitudes'});
+    const b=req.body||{},code=normCode(b.code),token=newToken();
+    const r=await repo.join(code,sha(token));
+    if(r===null)return reply.code(404).send({error:'código inválido'});
+    if(r==='full')return reply.code(409).send({error:'este hogar ya tiene dos personas'});
+    const nombre=String(b.nombre||'Persona B').trim().slice(0,20)||'Persona B';
+    const{state}=await repo.update(r.hid,s=>{s.personas[1].n=nombre});
+    return reply.code(201).send({token,p:1,code:fmtCode(code),...view(state)});
+  });
+
+  app.get('/api/state',{preHandler:auth},async(req)=>{
+    const s=await repo.load(req.auth.hid);return {p:req.auth.p,code:fmtCode(await repo.codeOf(req.auth.hid)),...view(s)};
+  });
+
+  app.post('/api/sync',{preHandler:auth},async(req,reply)=>{
+    const ops=req.body&&req.body.ops;
+    if(!Array.isArray(ops)||ops.length>200)return reply.code(400).send({error:'ops inválidas (máx. 200)'});
+    const{result,state}=await repo.update(req.auth.hid,s=>D.applyOps(s,ops));
+    return {p:req.auth.p,results:result,...view(state)};
+  });
+
+  // Cliente estático con lista blanca (sin directory listing ni path traversal)
+  if(clientDir){
+    const serve=(url,reply)=>{
+      let p;try{p=decodeURIComponent(url.split('?')[0])}catch{return reply.code(400).send()}
+      if(p==='/')p='/index.html';
+      if(!PUBLIC.test(p))return reply.code(404).send({error:'no encontrado'});
+      const f=path.join(clientDir,p);if(!f.startsWith(clientDir+path.sep)||!fs.existsSync(f))return reply.code(404).send({error:'no encontrado'});
+      reply.header('Content-Type',MIME[path.extname(f)]||'application/octet-stream').header('Cache-Control',p==='/sw.js'?'no-cache':'no-cache');
+      return reply.send(fs.readFileSync(f));
+    };
+    app.get('/*',(req,reply)=>serve(req.url,reply));
+  }
+  app.setNotFoundHandler((req,reply)=>reply.code(404).send({error:'no encontrado'}));
+  app.setErrorHandler((err,req,reply)=>{
+    if(err.validation||err.statusCode===400||err.statusCode===413)return reply.code(err.statusCode||400).send({error:'solicitud inválida'});
+    req.log.error(err);return reply.code(500).send({error:'error interno'});
+  });
+  return app;
+}
+module.exports={buildApp};
