@@ -36,6 +36,7 @@ function balance(s){
   let a=0;
   for(const g of s.gastos){
     if(g.t==='pago'){a+=g.p===0?g.monto:-g.monto;continue}
+    if(g.div==='solo')continue;
     a+=(g.p===0?g.monto:0)-g.monto*pesos(s.personas,g.div,s.ingresos)[0];
   }
   return Math.round(a);
@@ -62,7 +63,7 @@ const H={
   'recurrente.del'(s,p){id(p.id);if(p.p==null)s.recurrentes=s.recurrentes.filter(r=>r.id!==p.id);else{const owner=person(p.p);s.recurrentes=s.recurrentes.filter(r=>r.id!==p.id||r.p!==owner)}},
   'gasto.add'(s,p){
     const g={id:id(p.id),t:'g',desc:str(p.desc,60,'desc'),monto:int(p.monto,1,MAX,'monto'),cat:str(p.cat,30,'cat'),p:person(p.p),
-      div:(p.div==='prop'||p.div==='igual')?p.div:fail('div inválido'),f:date(p.f)};
+      div:(p.div==='prop'||p.div==='igual'||p.div==='solo')?p.div:fail('div inválido'),f:date(p.f)};
     if(p.icon!=null)g.icon=str(p.icon,30,'icon');
     if(s.gastos.some(x=>x.id===g.id))return 'duplicate';
     s.gastos.push(g);

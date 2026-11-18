@@ -7,6 +7,10 @@ test('50/50: Ana paga 100.000, Tomás le debe 50.000',()=>{
   const s=st();D.applyOps(s,[g('1111',100000,0,'igual')]);assert.equal(D.balance(s),50000)});
 test('proporcional por ingreso: Ana 60% / Tomás 40%',()=>{
   const s=st();D.applyOps(s,[g('1111',100000,0,'prop')]);assert.equal(D.balance(s),40000)});
+test('gasto solo de quien paga no cambia el balance compartido',()=>{
+  const s=st();const r=D.applyOps(s,[g('solo0',100000,0,'solo'),g('solo1',80000,1,'solo')]);
+  assert.deepEqual(r.map(x=>x.status),['applied','applied']);assert.equal(D.balance(s),0);
+});
 test('pago entre ellos salda la deuda',()=>{
   const s=st();D.applyOps(s,[g('1111',100000,0,'igual'),op('opp1','pago.add',{id:'p1111',monto:50000,p:1,f:'2026-11-06'})]);assert.equal(D.balance(s),0)});
 test('idempotencia: reenviar la misma op no duplica',()=>{
