@@ -9,8 +9,31 @@ const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
 const newToken=()=>crypto.randomBytes(32).toString('base64url');
 const mesHoy=()=>new Date().toISOString().slice(0,7);
-const pub=s=>{const{seen,...rest}=s;return rest};
-const view=s=>({state:pub(s),derived:D.derived(s,mesHoy())});
+const puedeMutar=(s,op,p)=>{
+  const tipo=op&&op.type,payload=op&&op.payload;
+  if(!['ingreso.set','ingreso.del','recurrente.set','recurrente.del'].includes(tipo))return true;
+  if(!payload||payload.p!==p)return false;
+  return true;
+};
+const prepararOp=(s,op,p)=>{
+  if(op&&['ingreso.del','recurrente.del'].includes(op.type)&&op.payload&&typeof op.payload==='object')return {...op,payload:{...op.payload,p}};
+  if(!op||op.type!=='ajustes.set'||!op.payload||!Array.isArray(op.payload.personas)||op.payload.personas.length!==2)return op;
+  const personas=op.payload.personas.map((x,i)=>i===p?x:s.personas[i]);
+  return {...op,payload:{...op.payload,personas}};
+};
+const pub=(s,p)=>{
+  D.normalizeState(s);const{seen,...rest}=s,otro=p===0?1:0;
+  return {...rest,
+    personas:s.personas.map((x,i)=>({n:x.n,i:i===p?x.i:0})),
+    ingresos:s.ingresos.filter(i=>i.vis==='compartido'||i.p===p),
+    recurrentes:s.recurrentes.filter(r=>r.vis==='compartido'||r.p===p),
+    privadoImpacto:{
+      ingresosMensuales:D.ingresoMensualPersona(s.personas,s.ingresos,otro),
+      gastosMensuales:s.recurrentes.filter(r=>r.vis==='personal'&&r.p===otro&&r.activo).reduce((t,r)=>t+r.monto,0)
+    }
+  };
+};
+const view=(s,p)=>({state:pub(s,p),derived:D.derived(s,mesHoy())});
 
 const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
 // Solo estos archivos del directorio del cliente son públicos.
@@ -46,7 +69,7 @@ function buildApp({repo,clientDir,logger=false}){
       try{await repo.createHousehold({hid,code,tokenHash:sha(token),state});break}
       catch(e){if(i>=4||e.message!=='código en uso')throw e}
     }
-    return reply.code(201).send({token,p:0,code:fmtCode(code),...view({...state,version:1})});
+    return reply.code(201).send({token,p:0,code:fmtCode(code),...view({...state,version:1},0)});
   });
 
   app.post('/api/join',async(req,reply)=>{
@@ -57,18 +80,22 @@ function buildApp({repo,clientDir,logger=false}){
     if(r==='full')return reply.code(409).send({error:'este hogar ya tiene dos personas'});
     const nombre=String(b.nombre||'Persona B').trim().slice(0,20)||'Persona B';
     const{state}=await repo.update(r.hid,s=>{s.personas[1].n=nombre});
-    return reply.code(201).send({token,p:1,code:fmtCode(code),...view(state)});
+    return reply.code(201).send({token,p:1,code:fmtCode(code),...view(state,1)});
   });
 
   app.get('/api/state',{preHandler:auth},async(req)=>{
-    const s=await repo.load(req.auth.hid);return {p:req.auth.p,code:fmtCode(await repo.codeOf(req.auth.hid)),...view(s)};
+    const s=await repo.load(req.auth.hid);return {p:req.auth.p,code:fmtCode(await repo.codeOf(req.auth.hid)),...view(s,req.auth.p)};
   });
 
   app.post('/api/sync',{preHandler:auth},async(req,reply)=>{
     const ops=req.body&&req.body.ops;
     if(!Array.isArray(ops)||ops.length>200)return reply.code(400).send({error:'ops inválidas (máx. 200)'});
-    const{result,state}=await repo.update(req.auth.hid,s=>D.applyOps(s,ops));
-    return {p:req.auth.p,results:result,...view(state)};
+    const{result,state}=await repo.update(req.auth.hid,s=>{
+      D.normalizeState(s);
+      const prepared=ops.map(op=>prepararOp(s,op,req.auth.p));
+      return D.applyOps(s,prepared,(state,current)=>puedeMutar(state,current,req.auth.p));
+    });
+    return {p:req.auth.p,results:result,...view(state,req.auth.p)};
   });
 
   // Cliente estático con lista blanca (sin directory listing ni path traversal)

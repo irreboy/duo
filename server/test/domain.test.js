@@ -28,3 +28,60 @@ test('tipo desconocido y payload ausente dan error, no excepción',()=>{
 test('resumenMes agrupa por categoría',()=>{
   const s=st();D.applyOps(s,[g('1111',1000,0,'igual'),g('2222',500,1,'igual')]);const m=D.resumenMes(s,'2026-11');
   assert.equal(m.total,1500);assert.equal(m.porCategoria.find(c=>c.cat==='Hogar').n,2)});
+
+test('ingreso.set crea y actualiza por id con normalización mensual',()=>{
+  const s=st();
+  let r=D.applyOps(s,[op('oi001','ingreso.set',{id:'ing01',nombre:'Sueldo',monto:100000,frecuencia:'quincenal',p:0,vis:'personal',activo:true})]);
+  assert.equal(r[0].status,'applied');assert.equal(s.ingresos.length,1);assert.equal(D.ingresoMensual(s.ingresos[0]),200000);
+  r=D.applyOps(s,[op('oi002','ingreso.set',{id:'ing01',nombre:'Sueldo nuevo',monto:100000,frecuencia:'semanal',p:0,vis:'compartido',activo:false})]);
+  assert.equal(r[0].status,'applied');assert.equal(s.ingresos.length,1);assert.equal(s.ingresos[0].nombre,'Sueldo nuevo');assert.equal(D.ingresoMensual(s.ingresos[0]),433000);
+  D.applyOps(s,[op('oi003','ingreso.del',{id:'ing01'})]);assert.equal(s.ingresos.length,0);
+});
+
+test('recurrente.set reemplaza completo y recurrente.del elimina',()=>{
+  const s=st();
+  let r=D.applyOps(s,[op('or001','recurrente.set',{id:'rec01',nombre:'Arriendo',monto:450000,cat:'Hogar',p:1,vis:'personal',medio:'directo',dia:5,activo:true})]);
+  assert.equal(r[0].status,'applied');assert.deepEqual(s.recurrentes[0],{id:'rec01',nombre:'Arriendo',monto:450000,cat:'Hogar',p:1,vis:'personal',medio:'directo',dia:5,activo:true});
+  D.applyOps(s,[op('or002','recurrente.set',{id:'rec01',nombre:'Arriendo 2',monto:460000,cat:'Hogar',p:1,vis:'compartido',medio:'tarjeta',dia:31,activo:false})]);
+  assert.equal(s.recurrentes.length,1);assert.equal(s.recurrentes[0].nombre,'Arriendo 2');assert.equal(s.recurrentes[0].medio,'tarjeta');
+  D.applyOps(s,[op('or003','recurrente.del',{id:'rec01'})]);assert.equal(s.recurrentes.length,0);
+});
+
+test('reparto proporcional usa ingresos activos mensuales y fallback por persona',()=>{
+  const s=st();
+  D.applyOps(s,[
+    op('oi101','ingreso.set',{id:'ing11',nombre:'Ana semanal',monto:100000,frecuencia:'semanal',p:0,vis:'personal',activo:true}),
+    op('oi102','ingreso.set',{id:'ing12',nombre:'Ana inactivo',monto:999999,frecuencia:'mensual',p:0,vis:'compartido',activo:false})
+  ]);
+  const w=D.pesos(s.personas,'prop',s.ingresos);
+  assert.deepEqual(w,[433000/1633000,1200000/1633000]);
+  D.applyOps(s,[g('prop1',1633000,0,'prop')]);assert.equal(D.balance(s),1200000);
+});
+
+test('normaliza perezosamente estados antiguos sin ingresos ni recurrentes',()=>{
+  const s={personas:[{n:'Ana',i:100},{n:'Tomás',i:200}],pres:{},gastos:[],metas:[],favs:[],seen:[]};
+  assert.equal(D.normalizeState(s),s);assert.deepEqual(s.ingresos,[]);assert.deepEqual(s.recurrentes,[]);
+  const r=D.applyOps(s,[op('oi201','ingreso.del',{id:'old01'})]);assert.equal(r[0].status,'applied');assert.deepEqual(s.ingresos,[]);
+});
+
+test('ingresos y recurrentes rechazan campos inválidos sin mutar',()=>{
+  const s=st();const r=D.applyOps(s,[
+    op('iv001','ingreso.set',{id:'ingi1',nombre:'   ',monto:100,frecuencia:'mensual',p:0,vis:'personal',activo:true}),
+    op('iv002','ingreso.set',{id:'ingi2',nombre:'Sueldo',monto:10.5,frecuencia:'mensual',p:0,vis:'personal',activo:true}),
+    op('iv003','ingreso.set',{id:'ingi3',nombre:'Sueldo',monto:100,frecuencia:'anual',p:0,vis:'personal',activo:true}),
+    op('rv001','recurrente.set',{id:'reci1',nombre:'Cuenta',monto:100,cat:'Hogar',p:1,vis:'personal',medio:'efectivo',dia:1,activo:true}),
+    op('rv002','recurrente.set',{id:'reci2',nombre:'Cuenta',monto:100,cat:'Hogar',p:1,vis:'personal',medio:'directo',dia:32,activo:true}),
+    op('rv003','recurrente.set',{id:'reci3',nombre:'Cuenta',monto:100,cat:'Hogar',p:1,vis:'personal',medio:'directo',dia:1,activo:'sí'})
+  ]);
+  assert.deepEqual(r.map(x=>x.status),Array(6).fill('error'));assert.deepEqual(s.ingresos,[]);assert.deepEqual(s.recurrentes,[]);
+});
+
+test('ajustes.set edita presupuestos completos',()=>{
+  const s=st();const r=D.applyOps(s,[op('ap001','ajustes.set',{personas:s.personas,pres:{Hogar:500000,Ocio:75000}})]);
+  assert.equal(r[0].status,'applied');assert.deepEqual(s.pres,{Hogar:500000,Ocio:75000});
+});
+
+test('ajustes.set rechaza presupuestos inválidos sin mutar',()=>{
+  const s=st(),antes=structuredClone(s);const r=D.applyOps(s,[op('ap002','ajustes.set',{personas:s.personas,pres:{Hogar:-1}})]);
+  assert.equal(r[0].status,'error');assert.deepEqual({...s,seen:[]},antes);
+});

@@ -42,14 +42,16 @@ function demo(){
   return {personas:[{n:'Ana',i:1800000},{n:'Tomás',i:1200000}],pres:{...PRES0},
     gastos:[g('Arriendo',420000,'Hogar',0,'prop',12,'arriendo'),g('Jumbo',68500,'Súper',1,'igual',9,'jumbo'),g('Cena Barrio Italia',42000,'Salidas',0,'igual',7,'comer'),
       g('Copec',35000,'Transporte',1,'igual',5,'copec'),g('Internet + luz',74000,'Hogar',1,'prop',3,'internet'),g('Ahumada',18900,'Salud',0,'igual',1,'ahumada')],
-    metas:[{id:uid('m'),nombre:'Viaje al sur',objetivo:1500000,ahorrado:620000}],favs:[],seen:[],demo:true};
+    metas:[{id:uid('m'),nombre:'Viaje al sur',objetivo:1500000,ahorrado:620000}],favs:[],
+    ingresos:[{id:uid('i'),nombre:'Sueldo Ana',monto:1800000,frecuencia:'mensual',p:0,vis:'compartido',activo:true},{id:uid('i'),nombre:'Sueldo Tomás',monto:1200000,frecuencia:'mensual',p:1,vis:'compartido',activo:true}],
+    recurrentes:[{id:uid('r'),nombre:'Arriendo',monto:420000,cat:'Hogar',p:0,vis:'compartido',medio:'directo',dia:5,activo:true},{id:uid('r'),nombre:'Internet',monto:32000,cat:'Hogar',p:1,vis:'compartido',medio:'tarjeta',dia:12,activo:true}],seen:[],demo:true};
 }
 let S=load();
-function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.personas){r.favs=r.favs||[];r.seen=r.seen||[];return r}}catch(e){}return demo()}
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.personas)return D.normalizeState(r)}catch(e){}return D.normalizeState(demo())}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 const mesActual=()=>hoy().slice(0,7);
 const delMes=()=>S.gastos.filter(g=>g.t==='g'&&g.f.startsWith(mesActual()));
-const pesos=g=>D.pesos(S.personas,g.div);
+const pesos=g=>D.pesos(S.personas,g.div,S.ingresos);
 const balance=()=>D.balance(S);
 const pagado=()=>D.pagado(S);
 
@@ -68,7 +70,7 @@ function setSync(st){
   if($('#dHogar').open)hogarRender();
 }
 function adopt(st){
-  S=st;S.favs=S.favs||[];S.seen=S.seen||[];
+  S=D.normalizeState(st);
   if(outbox.length)D.applyOps(S,outbox.map(o=>({...o})));
   save();render(false);
 }
@@ -120,6 +122,7 @@ function replay(root){root.querySelectorAll('.rv').forEach(el=>{io.unobserve(el)
 /* ---------- render ---------- */
 let filt=null,view='resumen',fresh=null;
 function render(anim){
+  D.normalizeState(S);
   const rv=anim?'rv':'rv in';
   const [A,B]=S.personas,bal=balance(),abs=Math.abs(bal);
   $('#mesLbl').textContent=new Date().toLocaleDateString('es-CL',{month:'long',year:'numeric'})+' · balance';
@@ -148,7 +151,7 @@ function render(anim){
     <div class="cat-body"><div><ul>${its.length?its.map(g=>`<li><span>${esc(g.desc)}</span><b>${clp(g.monto)}</b></li>`).join(''):'<li><span>Sin gastos</span></li>'}</ul></div></div></div>`;
   }).join('');
 
-  renderMovs(rv);renderMetas(rv);bgTarget();
+  renderMovs(rv);renderMetas(rv);renderPlan(rv);bgTarget();
   reveal($('#v-'+view));
 }
 function diaLbl(f){
@@ -180,6 +183,36 @@ function renderMetas(rv){
       <form data-meta="${m.id}"><input inputmode="numeric" placeholder="Aportar" required><button class="btn pri">Aportar</button></form></div>${done?'<span class="badge">LOGRADA</span>':''}</div>`;
   }).join(''):'<p class="vacio">Aún no tienen metas. Creen la primera.</p>';
   $$('.mi form input').forEach(fmtIn);
+}
+
+function planTotals(){
+  const activos=S.recurrentes.filter(r=>r.activo),priv=S.privadoImpacto;
+  let ingreso;
+  if(link&&priv){const actor=link.p;ingreso=D.ingresoMensualPersona(S.personas,S.ingresos,actor)+(+priv.ingresosMensuales||0)}
+  else ingreso=D.ingresoMensualPersona(S.personas,S.ingresos,0)+D.ingresoMensualPersona(S.personas,S.ingresos,1);
+  const compromisos=activos.reduce((t,r)=>t+r.monto,0)+(link&&priv?(+priv.gastosMensuales||0):0);
+  return {ingreso,compromisos,margen:ingreso-compromisos};
+}
+function editable(p){return !link||p===link.p}
+function renderPlan(rv){
+  const t=planTotals(),hero=$('#planHero');hero.classList.toggle('neg',t.margen<0);
+  countTo($('#planMargen'),t.margen);countTo($('#planIngreso'),t.ingreso);countTo($('#planCompromisos'),t.compromisos);
+  $('#planBalance').textContent=t.margen<0?'Los compromisos superan el ingreso mensual.':t.margen===0?'El mes está completamente comprometido.':'Queda libre después de cubrir los gastos fijos.';
+  const priv=S.privadoImpacto,otro=link?1-link.p:1;
+  $('#planPrivado').innerHTML=link&&priv&&(+priv.ingresosMensuales||+priv.gastosMensuales)?`<div class="card private-card ${rv}"><div><span class="tag">Solo impacto mensual</span><h3>Plan personal de ${esc(S.personas[otro].n)}</h3><p>Sin mostrar nombres, montos individuales ni fechas.</p></div><div class="private-nums"><span>Ingresos<b>${clp(+priv.ingresosMensuales||0)}</b></span><span>Gastos personales<b>${clp(+priv.gastosMensuales||0)}</b></span></div></div>`:'';
+  const freq={mensual:'mensual',quincenal:'quincenal',semanal:'semanal'};
+  $('#planIngresos').innerHTML=S.ingresos.length?S.ingresos.slice().sort((a,b)=>b.activo-a.activo||a.p-b.p||a.nombre.localeCompare(b.nombre)).map(i=>{
+    const can=editable(i.p),tag=`${esc(S.personas[i.p].n)} · ${i.vis==='personal'?'personal':'compartido'} · ${i.activo?'activo':'pausado'}`;
+    const inner=`<span class="plan-icon">${lu('piggy-bank',22)}</span><span class="plan-copy"><strong>${esc(i.nombre)}</strong><small>${esc(freq[i.frecuencia])} · ${tag}</small></span><span class="plan-amount"><b>${clp(D.ingresoMensual(i))}</b><small>${clp(i.monto)} por pago</small></span>`;
+    return can?`<button class="plan-item income ${i.activo?'':'paused'} ${rv}" data-plan-kind="ingreso" data-p="${i.p}" data-id="${esc(i.id)}" aria-label="Editar ingreso ${esc(i.nombre)}">${inner}</button>`:`<div class="plan-item income readonly ${i.activo?'':'paused'} ${rv}">${inner}</div>`;
+  }).join(''):'<p class="plan-empty">Agrega el primer ingreso para calcular el margen real del mes.</p>';
+  $('#planRecurrentes').innerHTML=S.recurrentes.length?S.recurrentes.slice().sort((a,b)=>b.activo-a.activo||a.dia-b.dia||a.nombre.localeCompare(b.nombre)).map(r=>{
+    const can=editable(r.p),tag=`${esc(S.personas[r.p].n)} · ${r.vis==='personal'?'personal':'compartido'} · ${r.activo?'activo':'pausado'}`;
+    const inner=`<span class="plan-icon">${catIc(r.cat,22)}</span><span class="plan-copy"><strong>${esc(r.nombre)}</strong><small>${esc(r.cat)} · día ${r.dia} · ${r.medio==='tarjeta'?'tarjeta':'directo'}<br>${tag}</small></span><span class="plan-amount"><b>${clp(r.monto)}</b><small>al mes</small></span>`;
+    return can?`<button class="plan-item ${r.activo?'':'paused'} ${rv}" data-plan-kind="recurrente" data-p="${r.p}" data-id="${esc(r.id)}" aria-label="Editar gasto fijo ${esc(r.nombre)}">${inner}</button>`:`<div class="plan-item readonly ${r.activo?'':'paused'} ${rv}">${inner}</div>`;
+  }).join(''):'<p class="plan-empty">Agrega arriendo, cuentas y suscripciones para anticipar el mes.</p>';
+  const mes=delMes(),total=Object.values(S.pres).reduce((a,b)=>a+b,0);
+  $('#planPresupuesto').innerHTML=`<div class="budget-total"><span>Presupuesto conjunto</span><b>${clp(total)}</b></div>`+Object.keys(S.pres).map(c=>{const p=S.pres[c]||0,g=mes.filter(x=>x.cat===c).reduce((a,x)=>a+x.monto,0);return `<div class="budget-row"><span>${esc(c)}</span><b>${clp(g)} / ${clp(p)}</b><div class="bar"><i style="--w:${p?Math.min(1,g/p):0}"></i></div></div>`}).join('');
 }
 
 /* ---------- navegación ---------- */
@@ -230,7 +263,7 @@ $('#movs').addEventListener('pointerup',endSw);$('#movs').addEventListener('poin
 
 /* ---------- hoja: nuevo gasto + atajos ---------- */
 let sel={cat:'Súper',p:0,div:'igual',icon:null},tiles=new Map(),panelTab='todos';
-const dG=$('#dGasto'),inM=$('#inMonto'),fG=$('#fGasto');fmtIn(inM);fmtIn($('#inSaldo'));fmtIn($('#inObj'));
+const dG=$('#dGasto'),inM=$('#inMonto'),fG=$('#fGasto');fmtIn(inM);fmtIn($('#inSaldo'));fmtIn($('#inObj'));fmtIn($('#inIngresoMonto'));fmtIn($('#inRecurrenteMonto'));
 function atajos(){
   const out=[],seen=new Set(),push=o=>{if(seen.has(o.key))return;seen.add(o.key);out.push(o)};
   S.favs.forEach(f=>push({key:'f'+f.id,fav:f,n:f.n,icon:f.icon,cat:f.cat,monto:f.monto}));
@@ -257,7 +290,7 @@ function pintaHoja(){
   $('#chCat').innerHTML=CATS.map(c=>`<button type="button" class="chip ${sel.cat===c?'on':''}" data-c="${esc(c)}">${catIc(c,18)}${esc(c)}</button>`).join('');
   $('#sgPay').innerHTML=S.personas.map((p,i)=>`<button type="button" data-p="${i}" class="${sel.p===i?'on':''}"><i style="background:${COL[i]}"></i>${esc(p.n)}</button>`).join('');
   $$('#sgDiv button').forEach(b=>b.classList.toggle('on',b.dataset.v===sel.div));
-  const m=num(inM.value),w=D.pesos(S.personas,sel.div);
+  const m=num(inM.value),w=D.pesos(S.personas,sel.div,S.ingresos);
   $('#pv').innerHTML=m?`Le corresponde a ${esc(S.personas[0].n)} <b>${clp(m*w[0])}</b> y a ${esc(S.personas[1].n)} <b>${clp(m*w[1])}</b>`:'';
   const d=fG.desc.value.trim(),fb=$('#btnFav'),ex=d&&S.favs.find(f=>f.n.toLowerCase()===d.toLowerCase());
   fb.hidden=!d;fb.textContent=ex?'★ Quitar de frecuentes':'☆ Guardar como frecuente'+(m?' · '+clp(m):'');fb.dataset.id=ex?ex.id:'';
@@ -330,16 +363,78 @@ document.addEventListener('submit',e=>{
   if(dispatch('meta.aporte',{id,monto:num(e.target.querySelector('input').value)})){const n=S.metas.find(x=>x.id===id);if(!antes&&n.ahorrado>=n.objetivo)setTimeout(()=>sello('LOGRADA'),300)}
 });
 
+/* ---------- plan: ingresos, recurrentes y presupuesto ---------- */
+const fI=$('#fIngreso'),fR=$('#fRecurrente');
+function setSeg(form,name,value){form.dataset[name]=value;form.querySelectorAll(`[data-seg="${name}"] button`).forEach(b=>{const on=b.dataset.value===value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})}
+function ownerSelect(form,p,editing){
+  const s=form.elements.p;s.innerHTML=S.personas.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');s.value=String(p);
+  form.querySelector('.owner-field').hidden=!!link;s.disabled=!!editing;
+}
+function openIngreso(item){
+  fI.reset();const x=item||{id:'',nombre:'',monto:0,frecuencia:'mensual',p:link?link.p:0,vis:'compartido',activo:true};
+  fI.elements.id.value=x.id;fI.elements.nombre.value=x.nombre;fI.elements.monto.value=x.monto?x.monto.toLocaleString('es-CL'):'';fI.elements.activo.checked=x.activo;
+  setSeg(fI,'frecuencia',x.frecuencia);setSeg(fI,'vis',x.vis);ownerSelect(fI,x.p,!!item);
+  $('#ingresoTitulo').textContent=item?'Editar ingreso':'Nuevo ingreso';fI.querySelector('.delete-record').hidden=!item;updateIngresoEq();$('#dIngreso').showModal();
+}
+function updateIngresoEq(){const x={monto:num(fI.elements.monto.value),frecuencia:fI.dataset.frecuencia};$('#ingresoEq').textContent=x.monto?'Equivale a '+clp(D.ingresoMensual(x))+' al mes.':''}
+function openRecurrente(item){
+  fR.reset();const x=item||{id:'',nombre:'',monto:0,cat:'Hogar',p:link?link.p:0,vis:'compartido',medio:'directo',dia:1,activo:true};
+  fR.elements.cat.innerHTML=[...new Set([...CATS,...Object.keys(S.pres)])].map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  fR.elements.id.value=x.id;fR.elements.nombre.value=x.nombre;fR.elements.monto.value=x.monto?x.monto.toLocaleString('es-CL'):'';fR.elements.cat.value=x.cat;fR.elements.dia.value=x.dia;fR.elements.activo.checked=x.activo;
+  setSeg(fR,'medio',x.medio);setSeg(fR,'vis',x.vis);ownerSelect(fR,x.p,!!item);
+  $('#recurrenteTitulo').textContent=item?'Editar gasto fijo':'Nuevo gasto fijo';fR.querySelector('.delete-record').hidden=!item;$('#dRecurrente').showModal();
+}
+[fI,fR].forEach(form=>form.addEventListener('click',e=>{const b=e.target.closest('[data-seg] button');if(b)setSeg(form,b.parentElement.dataset.seg,b.dataset.value)}));
+fI.elements.monto.addEventListener('input',updateIngresoEq);
+$('#btnIngreso').onclick=()=>openIngreso();$('#btnRecurrente').onclick=()=>openRecurrente();
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-plan-kind]');if(!b)return;const p=+b.dataset.p,id=b.dataset.id;
+  if(b.dataset.planKind==='ingreso')openIngreso(S.ingresos.find(x=>x.p===p&&x.id===id));
+  else openRecurrente(S.recurrentes.find(x=>x.p===p&&x.id===id));
+});
+fI.addEventListener('submit',e=>{
+  e.preventDefault();if(e.submitter&&e.submitter.value==='cancel'){$('#dIngreso').close();return}
+  const f=e.target,p=link?link.p:+f.elements.p.value,pl={id:f.elements.id.value||uid('i'),nombre:f.elements.nombre.value.trim(),monto:num(f.elements.monto.value),frecuencia:f.dataset.frecuencia,p,vis:f.dataset.vis,activo:f.elements.activo.checked};
+  if(dispatch('ingreso.set',pl))$('#dIngreso').close();
+});
+fR.addEventListener('submit',e=>{
+  e.preventDefault();if(e.submitter&&e.submitter.value==='cancel'){$('#dRecurrente').close();return}
+  const f=e.target,p=link?link.p:+f.elements.p.value,pl={id:f.elements.id.value||uid('r'),nombre:f.elements.nombre.value.trim(),monto:num(f.elements.monto.value),cat:f.elements.cat.value,p,vis:f.dataset.vis,medio:f.dataset.medio,dia:+f.elements.dia.value,activo:f.elements.activo.checked};
+  if(dispatch('recurrente.set',pl))$('#dRecurrente').close();
+});
+$$('.delete-record').forEach(b=>b.onclick=()=>{
+  const form=b.closest('form'),kind=b.dataset.kind,p=link?link.p:+form.elements.p.value,id=form.elements.id.value;if(!id)return;
+  if(!confirm(`¿Eliminar este ${kind==='ingreso'?'ingreso':'gasto fijo'}?`))return;
+  if(dispatch(kind+'.del',{p,id}))form.closest('dialog').close();
+});
+$('#btnPresupuesto').onclick=()=>{
+  const cats=[...new Set([...CATS,...Object.keys(S.pres)])];$('#budgetForm').innerHTML=cats.map(c=>`<label>${esc(c)}<input inputmode="numeric" data-budget-cat="${esc(c)}" value="${(S.pres[c]||0).toLocaleString('es-CL')}"></label>`).join('');
+  $$('#budgetForm input').forEach(fmtIn);$('#dPresupuesto').showModal();
+};
+$('#fPresupuesto').addEventListener('submit',e=>{
+  e.preventDefault();if(e.submitter&&e.submitter.value==='cancel'){$('#dPresupuesto').close();return}
+  const pres={};$$('#budgetForm [data-budget-cat]').forEach(i=>pres[i.dataset.budgetCat]=num(i.value));
+  const personas=S.personas.map(x=>({n:x.n,i:+x.i||0}));if(dispatch('ajustes.set',{personas,pres}))$('#dPresupuesto').close();
+});
+
 /* ---------- ajustes ---------- */
-$('#btnAjustes').onclick=()=>{const f=$('#fAjustes');f.n0.value=S.personas[0].n;f.i0.value=S.personas[0].i||'';f.n1.value=S.personas[1].n;f.i1.value=S.personas[1].i||'';$('#dAjustes').showModal()};
+$('#btnAjustes').onclick=()=>{
+  const f=$('#fAjustes');f.n0.value=S.personas[0].n;f.i0.value=S.personas[0].i||'';f.n1.value=S.personas[1].n;f.i1.value=S.personas[1].i||'';
+  [0,1].forEach(i=>{const off=!!link&&i!==link.p;f['n'+i].disabled=off;f['i'+i].disabled=off});
+  $('#ajustesNota').textContent=link?'Cada persona edita sus propios datos. Agrega ingresos recurrentes desde Plan; el ingreso legado queda solo por compatibilidad.':'Agrega ingresos recurrentes desde Plan. Estos valores se conservan para compatibilidad y división proporcional.';
+  $('#dAjustes').showModal()
+};
 $('#fAjustes').addEventListener('submit',e=>{
   e.preventDefault();const d=$('#dAjustes'),v=e.submitter.value,f=e.target;
   if(v==='cancel'){d.close();return}
   if(v==='reset'){
     if(link){toast('Desvincula el hogar antes de borrar los datos locales');return}
     if(!confirm('¿Borrar todos los datos de este dispositivo?'))return;
-    S={personas:[{n:'Persona A',i:0},{n:'Persona B',i:0}],pres:{...PRES0},gastos:[],metas:[],favs:[],seen:[]};save();d.close();render(false);return}
-  if(dispatch('ajustes.set',{personas:[{n:f.n0.value.trim(),i:+f.i0.value||0},{n:f.n1.value.trim(),i:+f.i1.value||0}]}))d.close();
+    S=D.emptyState();save();d.close();render(false);return}
+  const personas=S.personas.map(x=>({n:x.n,i:+x.i||0}));
+  if(link){const p=link.p;personas[p]={n:f['n'+p].value.trim(),i:+f['i'+p].value||0}}
+  else personas.splice(0,2,{n:f.n0.value.trim(),i:+f.i0.value||0},{n:f.n1.value.trim(),i:+f.i1.value||0});
+  if(dispatch('ajustes.set',{personas}))d.close();
 });
 
 /* ---------- hogar compartido ---------- */
@@ -348,10 +443,11 @@ function hogarRender(){
   const b=$('#hogarBody');
   if(!link){
     const dflt=location.protocol.startsWith('http')?location.origin:'http://localhost:3100';
+    const omit=S.ingresos.filter(x=>x.p===1).length+S.recurrentes.filter(x=>x.p===1).length;
     b.innerHTML=`<div class="hg-sec"><p class="nota" style="margin-top:0">Vincula este dispositivo para compartir los gastos con tu pareja. Sigue funcionando sin conexión y se sincroniza solo.</p>
       <label>Servidor<input id="hgBase" value="${esc(dflt)}" autocomplete="off"></label>
       <label>Tu nombre<input id="hgNom" value="${esc(S.personas[0].n)}" maxlength="20" autocomplete="off"></label></div>
-      <div class="hg-sec"><button class="btn pri" id="hgCrear">Crear hogar nuevo</button><p class="nota">${S.demo?'Los datos de ejemplo no se suben.':'Se subirán tus datos actuales.'}</p></div>
+      <div class="hg-sec"><button class="btn pri" id="hgCrear">Crear hogar nuevo</button><p class="nota">${S.demo?'Los datos de ejemplo no se suben.':`Se subirán los datos de ${esc(S.personas[0].n)}.${omit?' Los '+omit+' registros de la otra persona se omitirán y podrá agregarlos desde su dispositivo.':''}`}</p></div>
       <div class="hg-sec"><label>Tengo un código<input id="hgCode" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off"></label><button class="btn" id="hgUnir">Unirme</button></div>
       <div class="hg-err" id="hgErr"></div>`;
   }else{
@@ -381,15 +477,18 @@ dH.addEventListener('click',async e=>{
       const ops=[],mk=(type,payload)=>ops.push({id:uid('o'),type,payload});
       const personas=S.personas.map((p,i)=>i===0?{...p,n:nombre}:p);
       mk('ajustes.set',{personas,pres:S.pres});
-      if(S.demo){S.gastos=[];S.metas=[]}else{
+      let omitidos=0;
+      if(!S.demo){
         S.gastos.forEach(g=>g.t==='pago'?mk('pago.add',{id:g.id,monto:g.monto,p:g.p,f:g.f}):mk('gasto.add',{id:g.id,desc:g.desc,monto:g.monto,cat:g.cat,p:g.p,div:g.div,f:g.f,...(g.icon?{icon:g.icon}:{})}));
         S.metas.forEach(m=>mk('meta.add',{id:m.id,nombre:m.nombre,objetivo:m.objetivo,ahorrado:m.ahorrado}));
+        S.ingresos.forEach(x=>{if(x.p===0)mk('ingreso.set',{...x});else omitidos++});
+        S.recurrentes.forEach(x=>{if(x.p===0)mk('recurrente.set',{...x});else omitidos++});
       }
       S.favs.forEach(f=>mk('fav.add',f));
-      outbox=ops;saveOutbox();hogarRender();await flush();hogarRender();
+      outbox=ops;saveOutbox();hogarRender();await flush();hogarRender();if(omitidos)toast(`Se omitieron ${omitidos} registros de ${S.personas[1].n}; debe agregarlos desde su dispositivo.`);
     }else{
       const code=$('#hgCode').value.trim();if(!code){hgErr('Escribe el código');e.target.disabled=false;return}
-      if(!S.demo&&S.gastos.length&&!confirm('Tus datos locales se reemplazarán por los del hogar. ¿Continuar?')){e.target.disabled=false;return}
+      if(!S.demo&&(S.gastos.length||S.ingresos.length||S.recurrentes.length)&&!confirm('Tus datos locales se reemplazarán por los del hogar. ¿Continuar?')){e.target.disabled=false;return}
       link={base,token:null};
       const j=await api('/api/join',{method:'POST',body:JSON.stringify({code,nombre})});
       link={base,token:j.token,p:j.p,code:j.code};localStorage.setItem(LK,JSON.stringify(link));outbox=[];saveOutbox();

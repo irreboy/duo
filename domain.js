@@ -7,16 +7,28 @@ const MAX=1e10, SEEN_MAX=2000;
 class DomainError extends Error{constructor(m){super(m);this.name='DomainError'}}
 const fail=m=>{throw new DomainError(m)};
 const int=(v,min,max,n)=>{if(!Number.isSafeInteger(v)||v<min||v>max)fail(`${n} inválido`);return v};
-const str=(v,max,n,req=true)=>{if(v==null||v===''){if(req)fail(`${n} requerido`);return ''}if(typeof v!=='string'||v.length>max)fail(`${n} inválido`);return v.trim()};
+const str=(v,max,n,req=true)=>{if(v==null){if(req)fail(`${n} requerido`);return ''}if(typeof v!=='string'||v.length>max)fail(`${n} inválido`);v=v.trim();if(!v&&req)fail(`${n} requerido`);return v};
 const id=(v,n='id')=>{if(typeof v!=='string'||!/^[A-Za-z0-9_-]{4,40}$/.test(v))fail(`${n} inválido`);return v};
 const date=(v,n='fecha')=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||isNaN(Date.parse(v+'T12:00:00Z')))fail(`${n} inválida`);return v};
 const person=(v,n='p')=>{if(v!==0&&v!==1)fail(`${n} inválido`);return v};
+const bool=(v,n)=>{if(typeof v!=='boolean')fail(`${n} inválido`);return v};
+const oneOf=(v,values,n)=>values.includes(v)?v:fail(`${n} inválido`);
+
+function ingresoMensual(i){return Math.round(i.monto*({mensual:1,quincenal:2,semanal:4.33}[i.frecuencia]||0))}
+function ingresoMensualPersona(personas,ingresos,p){
+  const activos=(ingresos||[]).filter(i=>i.p===p&&i.activo);
+  return activos.length?activos.reduce((t,i)=>t+ingresoMensual(i),0):(+personas[p].i||0);
+}
 
 function emptyState(personas){
-  return {personas:personas||[{n:'Persona A',i:0},{n:'Persona B',i:0}],pres:{...PRES0},gastos:[],metas:[],favs:[],seen:[]};
+  return {personas:personas||[{n:'Persona A',i:0},{n:'Persona B',i:0}],pres:{...PRES0},gastos:[],metas:[],favs:[],ingresos:[],recurrentes:[],seen:[]};
 }
-function pesos(personas,div){
-  if(div==='prop'){const a=+personas[0].i||0,b=+personas[1].i||0,t=a+b;if(t>0)return[a/t,b/t]}
+function normalizeState(s){s.favs=s.favs||[];s.ingresos=s.ingresos||[];s.recurrentes=s.recurrentes||[];s.seen=s.seen||[];return s}
+function pesos(personas,div,ingresos){
+  if(div==='prop'){
+    const vals=[0,1].map(p=>ingresoMensualPersona(personas,ingresos,p));
+    const t=vals[0]+vals[1];if(t>0)return[vals[0]/t,vals[1]/t]
+  }
   return[.5,.5];
 }
 /* >0: B le debe a A. Float interno; se redondea solo al mostrar. */
@@ -24,7 +36,7 @@ function balance(s){
   let a=0;
   for(const g of s.gastos){
     if(g.t==='pago'){a+=g.p===0?g.monto:-g.monto;continue}
-    a+=(g.p===0?g.monto:0)-g.monto*pesos(s.personas,g.div)[0];
+    a+=(g.p===0?g.monto:0)-g.monto*pesos(s.personas,g.div,s.ingresos)[0];
   }
   return Math.round(a);
 }
@@ -38,6 +50,16 @@ function resumenMes(s,mes){
 function derived(s,mes){return {balance:balance(s),pagado:pagado(s),mes:resumenMes(s,mes)}}
 
 const H={
+  'ingreso.set'(s,p){
+    const x={id:id(p.id),nombre:str(p.nombre,60,'nombre'),monto:int(p.monto,1,MAX,'monto'),frecuencia:oneOf(p.frecuencia,['mensual','quincenal','semanal'],'frecuencia'),p:person(p.p),vis:oneOf(p.vis,['compartido','personal'],'vis'),activo:bool(p.activo,'activo')};
+    const n=s.ingresos.findIndex(i=>i.id===x.id&&i.p===x.p);if(n<0)s.ingresos.push(x);else s.ingresos[n]=x;
+  },
+  'ingreso.del'(s,p){id(p.id);if(p.p==null)s.ingresos=s.ingresos.filter(i=>i.id!==p.id);else{const owner=person(p.p);s.ingresos=s.ingresos.filter(i=>i.id!==p.id||i.p!==owner)}},
+  'recurrente.set'(s,p){
+    const x={id:id(p.id),nombre:str(p.nombre,60,'nombre'),monto:int(p.monto,1,MAX,'monto'),cat:str(p.cat,30,'cat'),p:person(p.p),vis:oneOf(p.vis,['compartido','personal'],'vis'),medio:oneOf(p.medio,['directo','tarjeta'],'medio'),dia:int(p.dia,1,31,'día'),activo:bool(p.activo,'activo')};
+    const n=s.recurrentes.findIndex(r=>r.id===x.id&&r.p===x.p);if(n<0)s.recurrentes.push(x);else s.recurrentes[n]=x;
+  },
+  'recurrente.del'(s,p){id(p.id);if(p.p==null)s.recurrentes=s.recurrentes.filter(r=>r.id!==p.id);else{const owner=person(p.p);s.recurrentes=s.recurrentes.filter(r=>r.id!==p.id||r.p!==owner)}},
   'gasto.add'(s,p){
     const g={id:id(p.id),t:'g',desc:str(p.desc,60,'desc'),monto:int(p.monto,1,MAX,'monto'),cat:str(p.cat,30,'cat'),p:person(p.p),
       div:(p.div==='prop'||p.div==='igual')?p.div:fail('div inválido'),f:date(p.f)};
@@ -80,8 +102,8 @@ const H={
 };
 
 /* Aplica ops en orden sobre `s` (muta). Cada op valida antes de mutar. Idempotente por op.id. */
-function applyOps(s,ops){
-  s.favs=s.favs||[];s.seen=s.seen||[];
+function applyOps(s,ops,authorize){
+  normalizeState(s);
   const seen=new Set(s.seen),results=[];
   for(const op of ops){
     const oid=op&&op.id;
@@ -89,7 +111,8 @@ function applyOps(s,ops){
       id(oid,'op.id');if(!H[op.type])fail('tipo desconocido');
       if(seen.has(oid)){results.push({id:oid,status:'duplicate'});continue}
       if(!op.payload||typeof op.payload!=='object')fail('payload requerido');
-      const r=H[op.type](s,op.payload);
+      const permission=authorize?authorize(s,op):true;if(permission===false)fail('no autorizado');
+      const r=permission==='noop'?undefined:H[op.type](s,op.payload);
       seen.add(oid);s.seen.push(oid);if(s.seen.length>SEEN_MAX)s.seen.splice(0,s.seen.length-SEEN_MAX);
       results.push({id:oid,status:r||'applied'});
     }catch(e){
@@ -99,5 +122,5 @@ function applyOps(s,ops){
   }
   return results;
 }
-return {CATS,PRES0,DomainError,emptyState,pesos,balance,pagado,resumenMes,derived,applyOps};
+return {CATS,PRES0,DomainError,emptyState,normalizeState,ingresoMensual,ingresoMensualPersona,pesos,balance,pagado,resumenMes,derived,applyOps};
 });
