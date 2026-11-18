@@ -12,7 +12,20 @@ cd server && npm i && PORT=3100 DATA_DIR=./data npm start  ->  http://127.0.0.1:
 Datos de prueba: `cd server && npm run seed` crea un hogar con Ana y 8 gastos y imprime el código (unirse como Tomás). Solo siembra si data/ esta vacio; data/ no va en git.
 OJO: el puerto 3000 lo usa Metabase en esta maquina.
 
+## Simulador (hecho)
+- domain.js: escenario.set/del + baseDesdeEstado + simular (puro). Un escenario guarda solo deltas (ingresos, gastos, persona extra, compromisos a quitar); la base nunca se muta. Privado por defecto; el compartido lo ve la pareja pero solo el dueno lo edita/borra. UI: sim.js + vista #v-sim (entrada desde Plan). Plantillas (hijo, pareja, arriendo) = estimaciones editables.
+- Tests: 46 ok (server/test/sim.test.js).
+
+## Cierre de mes y tendencia (hecho)
+- domain.js: tendencia(s,mes,6), cierreMes(s,mes), mesAnterior. cierre.js: barras de 6 meses en Resumen + cierre a pantalla completa (6 escenas scroll-snap; usa el mes anterior si tiene datos). Tests: 51 ok.
+
+## Ambiente, categorias propias, edicion (hecho)
+- ambiente.js: celebraciones (papelitos en canvas, 3 intensidades), hitos 25/50/75% de metas, numeros rojos (barra + cifras + fondo WebGL rojizo en modo marcado), alertas de tope al 80%/100%, vibracion. Config por dispositivo (localStorage duo2-amb) en Ajustes > Ambiente. Respeta prefers-reduced-motion.
+- categorias.js + domain: cat.add/cat.del (hogar compartido, max 20, nombre unico). Edicion de gastos: gasto.edit, tocar un movimiento abre la hoja en modo edicion (pagos no se editan, solo se quitan).
+- Tests: 55 ok.
+
 ## Pendiente
+- Orden acordado (siguiente): seguridad del token (rotar/revocar) + push; repo Postgres; modo individual (hogar de 1 persona, hoy se simula con B sin ingresos).
 - Repo Postgres (migrar server/data/*.json). HTTPS + CORS restringido antes de exponer fuera de localhost.
 - Auth: el token no expira ni se puede revocar; sin recuperacion si se pierde el dispositivo.
 - Logos de marca: uso comercial exige revisar licencias/marcas; para uso interno ok.

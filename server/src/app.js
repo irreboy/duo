@@ -11,12 +11,12 @@ const newToken=()=>crypto.randomBytes(32).toString('base64url');
 const mesHoy=()=>new Date().toISOString().slice(0,7);
 const puedeMutar=(s,op,p)=>{
   const tipo=op&&op.type,payload=op&&op.payload;
-  if(!['ingreso.set','ingreso.del','recurrente.set','recurrente.del'].includes(tipo))return true;
+  if(!['ingreso.set','ingreso.del','recurrente.set','recurrente.del','escenario.set','escenario.del'].includes(tipo))return true;
   if(!payload||payload.p!==p)return false;
   return true;
 };
 const prepararOp=(s,op,p)=>{
-  if(op&&['ingreso.del','recurrente.del'].includes(op.type)&&op.payload&&typeof op.payload==='object')return {...op,payload:{...op.payload,p}};
+  if(op&&['ingreso.del','recurrente.del','escenario.del'].includes(op.type)&&op.payload&&typeof op.payload==='object')return {...op,payload:{...op.payload,p}};
   if(!op||op.type!=='ajustes.set'||!op.payload||!Array.isArray(op.payload.personas)||op.payload.personas.length!==2)return op;
   const personas=op.payload.personas.map((x,i)=>i===p?x:s.personas[i]);
   return {...op,payload:{...op.payload,personas}};
@@ -27,6 +27,7 @@ const pub=(s,p)=>{
     personas:s.personas.map((x,i)=>({n:x.n,i:i===p?x.i:0})),
     ingresos:s.ingresos.filter(i=>i.vis==='compartido'||i.p===p),
     recurrentes:s.recurrentes.filter(r=>r.vis==='compartido'||r.p===p),
+    escenarios:s.escenarios.filter(e=>e.vis==='compartido'||e.p===p),
     privadoImpacto:{
       ingresosMensuales:D.ingresoMensualPersona(s.personas,s.ingresos,otro),
       gastosMensuales:s.recurrentes.filter(r=>r.vis==='personal'&&r.p===otro&&r.activo).reduce((t,r)=>t+r.monto,0)
@@ -37,7 +38,7 @@ const view=(s,p)=>({state:pub(s,p),derived:D.derived(s,mesHoy())});
 
 const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
 // Solo estos archivos del directorio del cliente son públicos.
-const PUBLIC=/^\/(index\.html|app\.html|landing\.css|landing\.js|app\.css|app\.js|domain\.js|icons\.js|catalog\.js|sw\.js|manifest\.webmanifest|icon\.svg|icon-(192|512)\.png|brands\/[a-z0-9]+\.webp)$/;
+const PUBLIC=/^\/(index\.html|app\.html|landing\.css|landing\.js|app\.css|app\.js|domain\.js|icons\.js|catalog\.js|sim\.js|cierre\.js|sheets\.js|categorias\.js|ambiente\.js|sw\.js|manifest\.webmanifest|icon\.svg|icon-(192|512)\.png|brands\/[a-z0-9]+\.webp)$/;
 
 function buildApp({repo,clientDir,logger=false}){
   const app=Fastify({logger,bodyLimit:256*1024,trustProxy:false});

@@ -3,6 +3,7 @@
 const D=window.DuoDomain;
 const KEY='duo2-v1',LK='duo2-link',OB='duo2-outbox';
 const CATS=D.CATS,PRES0=D.PRES0;
+const allCats=()=>[...CATS,...(S.categorias||[]).map(c=>c.n)];
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const clp=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Math.round(n));
@@ -23,7 +24,7 @@ function lu(name,size){
   const st=size?` style="--s:${size}px"`:'';
   return `<span class="ic"${st}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DUO_ICONS.lucide[name]||''}</svg></span>`;
 }
-const catIc=(cat,size)=>lu(DUO_CATICON[cat]||'receipt',size);
+const catIc=(cat,size)=>lu(DUO_CATICON[cat]||(((S.categorias||[]).find(c=>c.n===cat)||{}).ic)||'receipt',size);
 function ic(id,size){
   const c=CAT[id];if(!c)return '';
   const s=size?`--s:${size}px;`:'';
@@ -141,7 +142,7 @@ function render(anim){
   countTo($('#spTot'),tot);countTo($('#spPct'),pct,v=>Math.round(v));
   $('#spend').style.setProperty('--v',Math.min(100,pct));$('#spPres').textContent='de '+clp(pres)+' presupuestados';
 
-  const cats=[...new Set([...CATS,...mes.map(g=>g.cat)])];
+  const cats=[...new Set([...allCats(),...mes.map(g=>g.cat)])];
   $('#cats').innerHTML=cats.map(c=>{
     const its=mes.filter(g=>g.cat===c),v=its.reduce((s,g)=>s+g.monto,0),p=S.pres[c]||0;
     if(!v&&!p)return'';
@@ -151,6 +152,7 @@ function render(anim){
     <div class="cat-body"><div><ul>${its.length?its.map(g=>`<li><span>${esc(g.desc)}</span><b>${clp(g.monto)}</b></li>`).join(''):'<li><span>Sin gastos</span></li>'}</ul></div></div></div>`;
   }).join('');
 
+  if(typeof renderSim==='function')renderSim();
   renderMovs(rv);renderMetas(rv);renderPlan(rv);bgTarget();
   reveal($('#v-'+view));
 }
@@ -219,8 +221,8 @@ function renderPlan(rv){
 const tabs=$('#tabs');
 function go(v){
   if(v===view)return;
-  view=v;$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);
-  $$('#tabs button').forEach((b,i)=>{b.classList.toggle('on',b.dataset.v===v);if(b.dataset.v===v)tabs.style.setProperty('--i',i)});
+  view=v;$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);const tv=v==='sim'?'plan':v;
+  $$('#tabs button').forEach((b,i)=>{b.classList.toggle('on',b.dataset.v===tv);if(b.dataset.v===tv)tabs.style.setProperty('--i',i)});
   scrollTo(0,0);replay($('#v-'+v));syncMini();
 }
 $$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
@@ -251,13 +253,14 @@ function quitar(id){
     else{const{t,...rest}=copy;dispatch('gasto.add',rest)}
   });
 }
-let sw=null;
+let sw=null,swMoved=false;
+$('#movs').addEventListener('click',e=>{if(swMoved||e.target.closest('button'))return;const row=e.target.closest('.mov');if(!row)return;const g=S.gastos.find(x=>x.id===row.dataset.id);if(g&&g.t==='g')abrirEdicion(g)});
 $('#movs').addEventListener('pointerdown',e=>{
   const m=e.target.closest('.mv-in');if(!m||e.target.closest('button'))return;
   sw={m,x:e.clientX,dx:0,id:e.target.closest('.mov').dataset.id};m.classList.add('drag');m.setPointerCapture(e.pointerId);
 });
 $('#movs').addEventListener('pointermove',e=>{if(!sw)return;sw.dx=Math.min(0,e.clientX-sw.x);sw.m.style.transform=`translateX(${sw.dx}px)`});
-const endSw=()=>{if(!sw)return;const{m,dx,id}=sw;m.classList.remove('drag');sw=null;
+const endSw=()=>{if(!sw)return;const{m,dx,id}=sw;swMoved=Math.abs(dx)>6;setTimeout(()=>swMoved=false,50);m.classList.remove('drag');sw=null;
   if(dx<-100){m.style.transform='translateX(-110%)';setTimeout(()=>quitar(id),250)}else m.style.transform=''};
 $('#movs').addEventListener('pointerup',endSw);$('#movs').addEventListener('pointercancel',endSw);
 
@@ -287,7 +290,7 @@ function pintaPanel(){
   $('#cgrid').innerHTML=list.length?list.map(c=>tile({key:'p'+c.id,n:c.n,icon:c.id,cat:c.cat})).join(''):'<p class="nota">Nada con ese nombre. Escribe el gasto a mano.</p>';
 }
 function pintaHoja(){
-  $('#chCat').innerHTML=CATS.map(c=>`<button type="button" class="chip ${sel.cat===c?'on':''}" data-c="${esc(c)}">${catIc(c,18)}${esc(c)}</button>`).join('');
+  $('#chCat').innerHTML=allCats().map(c=>`<button type="button" class="chip ${sel.cat===c?'on':''}" data-c="${esc(c)}">${catIc(c,18)}${esc(c)}</button>`).join('')+'<button type="button" class="chip add" data-newcat>+ Nueva</button>';
   $('#sgPay').innerHTML=S.personas.map((p,i)=>`<button type="button" data-p="${i}" class="${sel.p===i?'on':''}"><i style="background:${COL[i]}"></i>${esc(p.n)}</button>`).join('');
   $$('#sgDiv button').forEach(b=>b.classList.toggle('on',b.dataset.v===sel.div));
   const m=num(inM.value),w=D.pesos(S.personas,sel.div,S.ingresos);
@@ -320,9 +323,18 @@ $('#fab').onclick=()=>{
   fG.reset();sel={cat:'Súper',p:link?link.p:0,div:'igual',icon:null};panelTab='todos';$('#catPanel').hidden=true;$('#catQ').value='';
   pintaHoja();pintaAtajos();$('#qa').scrollLeft=0;dG.showModal();
 };
+let editId=null;
+function abrirEdicion(g){
+  editId=g.id;fG.reset();sel={cat:g.cat,p:g.p,div:g.div,icon:g.icon||null};$('#catPanel').hidden=true;
+  fG.desc.value=g.desc;inM.value=g.monto.toLocaleString('es-CL');fG.f.value=g.f;$('#lbFecha').hidden=false;$('#gTitle').textContent='Editar gasto';$('#btnGuardar').textContent='Guardar cambios';
+  pintaHoja();pintaAtajos();dG.showModal();
+}
+dG.addEventListener('close',()=>{editId=null;$('#lbFecha').hidden=true;$('#gTitle').textContent='Nuevo gasto';$('#btnGuardar').textContent='Guardar'});
 fG.addEventListener('submit',e=>{
   e.preventDefault();if(e.submitter.value==='cancel'){dG.close();return}
   const monto=num(inM.value);if(!monto){inM.focus();return}
+  if(editId){const pl={id:editId,desc:fG.desc.value.trim()||sel.cat,monto,cat:sel.cat,p:sel.p,div:sel.div,f:fG.f.value||hoy()};if(sel.icon)pl.icon=sel.icon;
+    if(dispatch('gasto.edit',pl)){fresh=editId;dG.close();toast('Cambios guardados');setTimeout(()=>fresh=null,2000)}return}
   const from=$('#btnGuardar').getBoundingClientRect(),id=uid('g');
   const pl={id,desc:fG.desc.value.trim()||sel.cat,monto,cat:sel.cat,p:sel.p,div:sel.div,f:hoy()};if(sel.icon)pl.icon=sel.icon;
   fresh=id;if(!dispatch('gasto.add',pl)){fresh=null;return}
@@ -359,8 +371,8 @@ $('#fMeta').addEventListener('submit',e=>{
 });
 document.addEventListener('submit',e=>{
   const id=e.target.dataset&&e.target.dataset.meta;if(!id)return;
-  e.preventDefault();const m=S.metas.find(x=>x.id===id),antes=m.ahorrado>=m.objetivo;
-  if(dispatch('meta.aporte',{id,monto:num(e.target.querySelector('input').value)})){const n=S.metas.find(x=>x.id===id);if(!antes&&n.ahorrado>=n.objetivo)setTimeout(()=>sello('LOGRADA'),300)}
+  e.preventDefault();const m=S.metas.find(x=>x.id===id),p0=m.ahorrado/m.objetivo*100;
+  if(dispatch('meta.aporte',{id,monto:num(e.target.querySelector('input').value)})){const n=S.metas.find(x=>x.id===id);Ambiente.metaCambio(n.nombre,p0,n.ahorrado/n.objetivo*100)}
 });
 
 /* ---------- plan: ingresos, recurrentes y presupuesto ---------- */
@@ -379,7 +391,7 @@ function openIngreso(item){
 function updateIngresoEq(){const x={monto:num(fI.elements.monto.value),frecuencia:fI.dataset.frecuencia};$('#ingresoEq').textContent=x.monto?'Equivale a '+clp(D.ingresoMensual(x))+' al mes.':''}
 function openRecurrente(item){
   fR.reset();const x=item||{id:'',nombre:'',monto:0,cat:'Hogar',p:link?link.p:0,vis:'compartido',medio:'directo',dia:1,activo:true};
-  fR.elements.cat.innerHTML=[...new Set([...CATS,...Object.keys(S.pres)])].map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  fR.elements.cat.innerHTML=[...new Set([...allCats(),...Object.keys(S.pres)])].map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
   fR.elements.id.value=x.id;fR.elements.nombre.value=x.nombre;fR.elements.monto.value=x.monto?x.monto.toLocaleString('es-CL'):'';fR.elements.cat.value=x.cat;fR.elements.dia.value=x.dia;fR.elements.activo.checked=x.activo;
   setSeg(fR,'medio',x.medio);setSeg(fR,'vis',x.vis);ownerSelect(fR,x.p,!!item);
   $('#recurrenteTitulo').textContent=item?'Editar gasto fijo':'Nuevo gasto fijo';fR.querySelector('.delete-record').hidden=!item;$('#dRecurrente').showModal();
@@ -408,7 +420,7 @@ $$('.delete-record').forEach(b=>b.onclick=()=>{
   if(dispatch(kind+'.del',{p,id}))form.closest('dialog').close();
 });
 $('#btnPresupuesto').onclick=()=>{
-  const cats=[...new Set([...CATS,...Object.keys(S.pres)])];$('#budgetForm').innerHTML=cats.map(c=>`<label>${esc(c)}<input inputmode="numeric" data-budget-cat="${esc(c)}" value="${(S.pres[c]||0).toLocaleString('es-CL')}"></label>`).join('');
+  const cats=[...new Set([...allCats(),...Object.keys(S.pres)])];$('#budgetForm').innerHTML=cats.map(c=>`<label>${esc(c)}<input inputmode="numeric" data-budget-cat="${esc(c)}" value="${(S.pres[c]||0).toLocaleString('es-CL')}"></label>`).join('');
   $$('#budgetForm input').forEach(fmtIn);$('#dPresupuesto').showModal();
 };
 $('#fPresupuesto').addEventListener('submit',e=>{
@@ -484,7 +496,7 @@ dH.addEventListener('click',async e=>{
         S.ingresos.forEach(x=>{if(x.p===0)mk('ingreso.set',{...x});else omitidos++});
         S.recurrentes.forEach(x=>{if(x.p===0)mk('recurrente.set',{...x});else omitidos++});
       }
-      S.favs.forEach(f=>mk('fav.add',f));
+      S.favs.forEach(f=>mk('fav.add',f));(S.categorias||[]).forEach(c=>mk('cat.add',c));
       outbox=ops;saveOutbox();hogarRender();await flush();hogarRender();if(omitidos)toast(`Se omitieron ${omitidos} registros de ${S.personas[1].n}; debe agregarlos desde su dispositivo.`);
     }else{
       const code=$('#hgCode').value.trim();if(!code){hgErr('Escribe el código');e.target.disabled=false;return}
@@ -502,15 +514,15 @@ dH.addEventListener('click',async e=>{
 });
 
 /* ---------- fondo vivo: dos cuerpos, uno por persona ---------- */
-const cv=$('#bg'),gl=cv.getContext('webgl',{antialias:false,alpha:false});let uRes,uT,uA,uB;
+const cv=$('#bg'),gl=cv.getContext('webgl',{antialias:false,alpha:false});let uRes,uT,uA,uB,uRed,curRed=0;
 if(gl){
   const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  const fs=`precision highp float;uniform vec2 u_res;uniform float u_t;uniform vec3 u_A;uniform vec3 u_B;
+  const fs=`precision highp float;uniform vec2 u_res;uniform float u_t;uniform vec3 u_A;uniform vec3 u_B;uniform float u_red;
   void main(){vec2 uv=gl_FragCoord.xy/u_res;vec2 p=(uv*2.-1.)*vec2(u_res.x/u_res.y,1.);
     p+=.04*vec2(sin(p.y*3.1+u_t*.7),cos(p.x*2.7+u_t*.6));
     vec2 dA=p-u_A.xy,dB=p-u_B.xy;float fA=u_A.z*u_A.z/max(dot(dA,dA),1e-4),fB=u_B.z*u_B.z/max(dot(dB,dB),1e-4),f=fA+fB;
-    vec3 cA=vec3(1.,.478,.349),cB=vec3(.718,.631,1.),col=(cA*fA+cB*fB)/f;
-    vec3 bg=mix(vec3(.078,.055,.141),vec3(.11,.075,.2),uv.y);
+    vec3 cA=vec3(1.,.478,.349),cB=vec3(.718,.631,1.),col=(cA*fA+cB*fB)/f;col=mix(col,vec3(1.,.2,.28),u_red*.85);
+    vec3 bg=mix(vec3(.078,.055,.141),vec3(.11,.075,.2),uv.y);bg=mix(bg,vec3(.17,.035,.075),u_red*.8);
     float m=smoothstep(.96,1.04,f),halo=smoothstep(.3,1.,f)*(1.-m);
     vec3 c=bg+col*halo*.16;c=mix(c,bg+(col*(.7+.25*smoothstep(1.,3.,f))-bg)*.5,m);
     float g=fract(sin(dot(gl_FragCoord.xy+fract(u_t)*91.,vec2(12.9898,78.233)))*43758.5453);c+=(g-.5)*.025;gl_FragColor=vec4(c,1.);}`;
@@ -518,7 +530,7 @@ if(gl){
   const pr=gl.createProgram();gl.attachShader(pr,mk(gl.VERTEX_SHADER,vs));gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const l=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-  uRes=gl.getUniformLocation(pr,'u_res');uT=gl.getUniformLocation(pr,'u_t');uA=gl.getUniformLocation(pr,'u_A');uB=gl.getUniformLocation(pr,'u_B');
+  uRes=gl.getUniformLocation(pr,'u_res');uT=gl.getUniformLocation(pr,'u_t');uA=gl.getUniformLocation(pr,'u_A');uB=gl.getUniformLocation(pr,'u_B');uRed=gl.getUniformLocation(pr,'u_red');
 }
 function sizeBg(){cv.width=Math.round(innerWidth*.5);cv.height=Math.round(innerHeight*.5);if(gl)gl.viewport(0,0,cv.width,cv.height)}
 sizeBg();addEventListener('resize',sizeBg);
@@ -531,7 +543,7 @@ let last=0;
 function frame(t){
   const dt=Math.min(100,t-last||16);last=t;const k=1-Math.exp(-dt/260),T=t*.001,off=scrollY/innerHeight*.9;
   for(let i=0;i<3;i++){curA[i]+=(tgA[i]-curA[i])*k;curB[i]+=(tgB[i]-curB[i])*k}
-  if(gl){gl.uniform2f(uRes,cv.width,cv.height);gl.uniform1f(uT,REDUCE?0:T);
+  if(gl){gl.uniform2f(uRes,cv.width,cv.height);gl.uniform1f(uT,REDUCE?0:T);curRed+=((window.__redT||0)-curRed)*k;gl.uniform1f(uRed,curRed);
     gl.uniform3f(uA,curA[0]+Math.sin(T*.5)*.04,curA[1]+off+Math.cos(T*.65)*.03,curA[2]);
     gl.uniform3f(uB,curB[0]+Math.sin(T*.5+2)*.04,curB[1]+off+Math.cos(T*.65+2)*.03,curB[2]);
     gl.drawArrays(gl.TRIANGLES,0,3)}

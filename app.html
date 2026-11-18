@@ -25,6 +25,7 @@
 
   <section class="view" id="v-resumen">
     <div class="kicker"><span id="mesLbl"></span></div>
+    <div class="rojo-bar" id="rojoBar" hidden></div>
     <div class="hero card" id="hero">
       <div class="bal-txt" id="balTxt"></div>
       <div class="num" id="balNum">$0</div>
@@ -42,7 +43,10 @@
       <div class="spt"><span class="tag">Total conjunto</span><div class="num sm" id="spTot">$0</div><span class="spp" id="spPres"></span></div>
     </div>
 
-    <div class="kicker rv"><span>03</span> Por categoría</div>
+    <div class="kicker rv"><span>03</span> Últimos 6 meses</div>
+    <div class="card rv" id="tendencia"></div>
+
+    <div class="kicker rv"><span>04</span> Por categoría</div>
     <div id="cats" class="cats"></div>
   </section>
 
@@ -72,12 +76,18 @@
     </div>
     <p class="privacy rv">Los detalles personales quedan privados; solo se comparte su impacto mensual.</p>
     <div id="planPrivado"></div>
+    <button class="card sim-entry rv" id="btnSim"><span class="ic" style="--s:46px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><span><strong>Simulador de escenarios</strong><small>¿Y si viene tu pareja? ¿Y si tienen un hijo? Pruébalo sin tocar tu plan.</small></span></button>
     <div class="plan-head rv"><div><span class="tag">Entradas mensuales</span><h2>Ingresos</h2></div><button class="btn compact" id="btnIngreso">+ Agregar</button></div>
     <div class="plan-list" id="planIngresos"></div>
     <div class="plan-head rv"><div><span class="tag">Compromisos</span><h2>Gastos fijos</h2></div><button class="btn compact" id="btnRecurrente">+ Agregar</button></div>
     <div class="plan-list" id="planRecurrentes"></div>
     <div class="plan-head rv"><div><span class="tag">Límites compartidos</span><h2>Presupuesto</h2></div><button class="btn compact" id="btnPresupuesto">Editar</button></div>
     <div class="card budget-card rv" id="planPresupuesto"></div>
+  </section>
+
+  <section class="view" id="v-sim" hidden>
+    <div class="kicker"><span>05</span> Simulador</div>
+    <div id="simBody"></div>
   </section>
 </main>
 
@@ -98,9 +108,9 @@
 <dialog class="sheet" id="dGasto">
   <form id="fGasto" method="dialog">
     <div class="grab"></div>
-    <div class="kicker">Nuevo gasto</div>
+    <div class="kicker" id="gTitle">Nuevo gasto</div>
     <div class="lbl">Atajos</div>
-    <div class="qa" id="qa"></div>
+    <div class="qa-w" id="qaw"><button type="button" class="qa-b l" aria-label="Atajos anteriores" hidden>‹</button><div class="qa" id="qa" tabindex="0"></div><button type="button" class="qa-b r" aria-label="Más atajos" hidden>›</button></div>
     <div class="catpanel" id="catPanel" hidden>
       <input id="catQ" placeholder="Buscar marca o gasto…" autocomplete="off">
       <div class="seg" id="catTabs"><button type="button" data-t="todos" class="on">Todos</button><button type="button" data-t="comun">Comunes</button><button type="button" data-t="marca">Marcas</button></div>
@@ -108,6 +118,7 @@
     </div>
     <label class="amt"><span>Monto (CLP)</span><div class="amt-w"><b>$</b><input id="inMonto" name="monto" inputmode="numeric" autocomplete="off" placeholder="0" required></div></label>
     <label>Descripción<input name="desc" maxlength="60" autocomplete="off" placeholder="¿En qué fue?"></label>
+    <label id="lbFecha" hidden>Fecha<input type="date" name="f"></label>
     <button type="button" class="favbtn" id="btnFav" hidden></button>
     <div class="lbl">Categoría</div><div class="chips" id="chCat"></div>
     <div class="lbl">Pagó</div><div class="seg" id="sgPay"></div>
@@ -115,6 +126,19 @@
     <div class="seg" id="sgDiv"><button type="button" data-v="igual" class="on">50 / 50</button><button type="button" data-v="prop">Proporcional</button></div>
     <p class="preview" id="pv"></p>
     <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok" id="btnGuardar">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog class="cierre-dlg" id="dCierre" aria-label="Cierre de mes"><button class="cclose" onclick="this.closest('dialog').close()" aria-label="Cerrar">×</button><div id="cierreBody"></div></dialog>
+
+<dialog class="sheet" id="dCat">
+  <form id="fCat" method="dialog">
+    <div class="grab"></div><div class="kicker">Nueva categoría</div>
+    <label>Nombre<input name="n" maxlength="24" required autocomplete="off" placeholder="Mascotas, Hijos, Plantas…"></label>
+    <div class="lbl">Ícono</div><div class="icgrid" id="icGrid"></div>
+    <div id="catPropias"></div>
+    <p class="hg-err" id="catErr"></p>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Crear</button></div>
   </form>
 </dialog>
 
@@ -190,6 +214,15 @@
     <div class="pair"><label>Persona A<input name="n0" required maxlength="20"></label><label>Ingreso legado A<input name="i0" type="number" min="0" inputmode="numeric"></label></div>
     <div class="pair"><label>Persona B<input name="n1" required maxlength="20"></label><label>Ingreso legado B<input name="i1" type="number" min="0" inputmode="numeric"></label></div>
     <p class="nota" id="ajustesNota">Agrega los ingresos recurrentes desde Plan. Estos valores se conservan para compatibilidad y división proporcional.</p>
+    <div class="amb">
+      <div class="kicker">Ambiente</div>
+      <div class="lbl">Celebraciones</div><div class="seg" data-amb="celebra"><button type="button" data-v="off">Apagadas</button><button type="button" data-v="sutil">Sutil</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="epica">Épica</button></div>
+      <div class="lbl">Números rojos</div><div class="seg" data-amb="rojo"><button type="button" data-v="off">Ninguno</button><button type="button" data-v="sutil">Sutil</button><button type="button" data-v="marcado">Marcado</button></div>
+      <div class="lbl">Alertas de presupuesto</div><div class="seg" data-amb="alerta"><button type="button" data-v="off">Ninguna</button><button type="button" data-v="80">Al 80%</button><button type="button" data-v="100">Al pasarse</button></div>
+      <div class="lbl">Vibración</div><div class="seg" data-amb="vibra"><button type="button" data-v="on">Sí</button><button type="button" data-v="off">No</button></div>
+      <button type="button" class="favbtn" id="ambProbar">Probar celebración</button>
+      <p class="nota">Se guarda solo en este dispositivo. Si tu sistema pide menos movimiento, las animaciones se reducen solas.</p>
+    </div>
     <div class="acts"><button class="btn danger" value="reset" formnovalidate>Borrar todo</button><button class="btn pri" value="ok">Guardar</button></div>
   </form>
 </dialog>
@@ -198,5 +231,10 @@
 <script src="icons.js"></script>
 <script src="catalog.js"></script>
 <script src="app.js"></script>
+<script src="sim.js"></script>
+<script src="cierre.js"></script>
+<script src="sheets.js"></script>
+<script src="categorias.js"></script>
+<script src="ambiente.js"></script>
 </body>
 </html>
