@@ -57,12 +57,6 @@
     <p class="nota hint">Desliza un movimiento hacia la izquierda para quitarlo.</p>
   </section>
 
-  <section class="view" id="v-metas" hidden>
-    <div class="kicker"><span>01</span> Metas en común</div>
-    <div id="metas" class="metas"></div>
-    <button class="btn" id="btnMeta">+ Nueva meta</button>
-  </section>
-
   <section class="view" id="v-plan" hidden>
     <div class="kicker"><span>04</span> Plan mensual</div>
     <div class="card plan-hero rv" id="planHero">
@@ -83,11 +77,30 @@
     <div class="plan-list" id="planRecurrentes"></div>
     <div class="plan-head rv"><div><span class="tag">Límites compartidos</span><h2>Presupuesto</h2></div><button class="btn compact" id="btnPresupuesto">Editar</button></div>
     <div class="card budget-card rv" id="planPresupuesto"></div>
+    <div class="plan-head rv"><div><span class="tag">Construir juntos</span><h2>Metas en común</h2></div><button class="btn compact" id="btnMeta">+ Nueva</button></div>
+    <div id="planMetas"><div id="metas" class="metas"></div></div>
   </section>
 
   <section class="view" id="v-sim" hidden>
     <div class="kicker"><span>05</span> Simulador</div>
     <div id="simBody"></div>
+  </section>
+
+  <section class="view" id="v-mas" hidden>
+    <div class="kicker"><span>04</span> Su espacio</div>
+    <div class="mod-hero rv"><span class="tag">Dúo crece con ustedes</span><h1>Solo lo que les hace sentido.</h1><p>Activa cada mundo en tu dispositivo. Los datos compartidos no se borran si lo ocultas.</p></div>
+    <div class="mod-grid" id="modGrid">
+      <article class="module-card cine-mod rv" data-module="cine"><button class="module-open" data-open-module="cine"><span class="module-orbit"><i></i><i></i><b>▶</b></span><span><small>Catálogo compartido</small><strong>Cine</strong><em>Qué queremos ver, qué elegimos y qué nos gustó.</em></span></button><label class="module-switch"><span>Mostrar para mí</span><input type="checkbox" data-module-toggle="cine"></label></article>
+      <article class="module-card biblia-mod rv"><div class="module-open disabled"><span class="module-orbit"><b>✦</b></span><span><small>Próximo módulo</small><strong>Biblia</strong><em>Lectura, versículo del día y oración compartida.</em></span></div><span class="coming">PRÓXIMAMENTE</span></article>
+    </div>
+  </section>
+
+  <section class="view" id="v-cine" hidden>
+    <button class="back-link" id="cineBack">← Todos los módulos</button>
+    <div class="cine-hero rv"><div><span class="tag">Nuestro cine</span><h1>La próxima historia<br>la elegimos juntos.</h1></div><button class="btn pri" id="btnCine">+ Agregar</button></div>
+    <div id="cineElegida"></div>
+    <div class="seg cine-filtros" id="cineFiltros"><button data-cf="pendiente" class="on">Por ver</button><button data-cf="vista">Vistas</button><button data-cf="todas">Todas</button></div>
+    <div class="cine-lista" id="cineLista"></div>
   </section>
 </main>
 
@@ -99,8 +112,8 @@
     <i class="ind"></i>
     <button data-v="resumen" class="on"><b>01</b>Resumen</button>
     <button data-v="movs"><b>02</b><span class="tab-long">Movimientos</span><span class="tab-short">Movs</span></button>
-    <button data-v="metas"><b>03</b>Metas</button>
-    <button data-v="plan"><b>04</b>Plan</button>
+    <button data-v="plan"><b>03</b>Plan</button>
+    <button data-v="mas"><b>04</b>Más</button>
   </nav>
   <button class="plus" id="fab" aria-label="Agregar gasto">+</button>
 </div>
@@ -139,6 +152,16 @@
     <div id="catPropias"></div>
     <p class="hg-err" id="catErr"></p>
     <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Crear</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="dCine">
+  <form id="fCine" method="dialog">
+    <div class="grab"></div><div class="kicker">Agregar a nuestro cine</div>
+    <label>Título<input name="titulo" maxlength="80" required autocomplete="off" placeholder="Una película o serie…"></label>
+    <div class="form-grid"><label>Tipo<select name="tipo"><option value="pelicula">Película</option><option value="serie">Serie</option></select></label><label>Año <span class="optional">opcional</span><input name="anio" type="number" min="1880" max="2100" inputmode="numeric"></label></div>
+    <p class="nota cine-api-note">La búsqueda en el catálogo de TMDB se conectará al servidor cuando agreguemos la llave. Por ahora puedes sumar cualquier título a mano.</p>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Agregar</button></div>
   </form>
 </dialog>
 
@@ -228,9 +251,11 @@
 </dialog>
 
 <script src="domain.js"></script>
+<script src="mod-cine-domain.js"></script>
 <script src="icons.js"></script>
 <script src="catalog.js"></script>
 <script src="app.js"></script>
+<script src="cine.js"></script>
 <script src="sim.js"></script>
 <script src="cierre.js"></script>
 <script src="sheets.js"></script>

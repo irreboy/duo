@@ -1,6 +1,7 @@
 'use strict';
 const Fastify=require('fastify');const crypto=require('node:crypto');const fs=require('node:fs');const path=require('node:path');
 const D=require('../../domain.js');
+require('../../mod-cine-domain.js');
 
 const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const genCode=()=>Array.from(crypto.randomBytes(8),b=>ALPHA[b%ALPHA.length]).join('');
@@ -16,6 +17,10 @@ const puedeMutar=(s,op,p)=>{
   return true;
 };
 const prepararOp=(s,op,p)=>{
+  if(op&&op.payload&&typeof op.payload==='object'){
+    if(op.type==='modulo.set'||op.type==='cine.ganas'||op.type==='cine.rating')return {...op,payload:{...op.payload,p}};
+    if(op.type==='cine.add')return {...op,payload:{...op.payload,por:p}};
+  }
   if(op&&['ingreso.del','recurrente.del','escenario.del'].includes(op.type)&&op.payload&&typeof op.payload==='object')return {...op,payload:{...op.payload,p}};
   if(!op||op.type!=='ajustes.set'||!op.payload||!Array.isArray(op.payload.personas)||op.payload.personas.length!==2)return op;
   const personas=op.payload.personas.map((x,i)=>i===p?x:s.personas[i]);
@@ -38,7 +43,7 @@ const view=(s,p)=>({state:pub(s,p),derived:D.derived(s,mesHoy())});
 
 const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
 // Solo estos archivos del directorio del cliente son públicos.
-const PUBLIC=/^\/(index\.html|app\.html|landing\.css|landing\.js|app\.css|app\.js|domain\.js|icons\.js|catalog\.js|sim\.js|cierre\.js|sheets\.js|categorias\.js|ambiente\.js|sw\.js|manifest\.webmanifest|icon\.svg|icon-(192|512)\.png|brands\/[a-z0-9]+\.webp)$/;
+const PUBLIC=/^\/(index\.html|app\.html|landing\.css|landing\.js|app\.css|app\.js|domain\.js|mod-cine-domain\.js|cine\.js|icons\.js|catalog\.js|sim\.js|cierre\.js|sheets\.js|categorias\.js|ambiente\.js|sw\.js|manifest\.webmanifest|icon\.svg|icon-(192|512)\.png|brands\/[a-z0-9]+\.webp)$/;
 
 function buildApp({repo,clientDir,logger=false}){
   const app=Fastify({logger,bodyLimit:256*1024,trustProxy:false});

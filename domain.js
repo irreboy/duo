@@ -21,9 +21,14 @@ function ingresoMensualPersona(personas,ingresos,p){
 }
 
 function emptyState(personas){
-  return {personas:personas||[{n:'Persona A',i:0},{n:'Persona B',i:0}],pres:{...PRES0},gastos:[],metas:[],favs:[],ingresos:[],recurrentes:[],escenarios:[],categorias:[],seen:[]};
+  return normalizeState({personas:personas||[{n:'Persona A',i:0},{n:'Persona B',i:0}],pres:{...PRES0},gastos:[],metas:[],favs:[],ingresos:[],recurrentes:[],escenarios:[],categorias:[],seen:[]});
 }
-function normalizeState(s){s.favs=s.favs||[];s.ingresos=s.ingresos||[];s.recurrentes=s.recurrentes||[];s.escenarios=s.escenarios||[];s.categorias=s.categorias||[];s.seen=s.seen||[];return s}
+const MODS={};
+function normalizeState(s){
+  s.favs=s.favs||[];s.ingresos=s.ingresos||[];s.recurrentes=s.recurrentes||[];s.escenarios=s.escenarios||[];s.categorias=s.categorias||[];s.seen=s.seen||[];s.modulos=s.modulos||{};
+  for(const m of Object.values(MODS)){if(s[m.slice]===undefined)s[m.slice]=m.init();if(!Array.isArray(s.modulos[m.id]))s.modulos[m.id]=[m.defaultOn,m.defaultOn]}
+  return s;
+}
 function pesos(personas,div,ingresos){
   if(div==='prop'){
     const vals=[0,1].map(p=>ingresoMensualPersona(personas,ingresos,p));
@@ -124,6 +129,7 @@ function simular(b,esc,horizonte){
 }
 
 const H={
+  'modulo.set'(s,p){const m=MODS[id(p.id)];if(!m)fail('módulo inexistente');const q=person(p.p);s.modulos[m.id][q]=bool(p.activo,'activo')},
   'ingreso.set'(s,p){
     const x={id:id(p.id),nombre:str(p.nombre,60,'nombre'),monto:int(p.monto,1,MAX,'monto'),frecuencia:oneOf(p.frecuencia,['mensual','quincenal','semanal'],'frecuencia'),p:person(p.p),vis:oneOf(p.vis,['compartido','personal'],'vis'),activo:bool(p.activo,'activo')};
     const n=s.ingresos.findIndex(i=>i.id===x.id&&i.p===x.p);if(n<0)s.ingresos.push(x);else s.ingresos[n]=x;
@@ -193,6 +199,14 @@ const H={
   'fav.del'(s,p){id(p.id);s.favs=s.favs.filter(f=>f.id!==p.id)}
 };
 
+function registrarModulo(m){
+  if(!m||!/^[a-z][a-z0-9]{1,11}$/.test(m.id)||!/^[a-z][A-Za-z0-9]{1,30}$/.test(m.slice)||typeof m.init!=='function'||!m.ops)throw new Error('módulo inválido');
+  if(MODS[m.id]||m.slice in emptyState()||Object.values(MODS).some(x=>x.slice===m.slice))throw new Error('módulo duplicado');
+  const reg={...m,defaultOn:m.defaultOn===true};MODS[m.id]=reg;
+  for(const[k,fn]of Object.entries(m.ops)){const type=m.id+'.'+k;if(H[type]||typeof fn!=='function'){delete MODS[m.id];throw new Error('operación duplicada')}H[type]=fn}
+  return reg;
+}
+
 /* Aplica ops en orden sobre `s` (muta). Cada op valida antes de mutar. Idempotente por op.id. */
 function applyOps(s,ops,authorize){
   normalizeState(s);
@@ -214,5 +228,5 @@ function applyOps(s,ops,authorize){
   }
   return results;
 }
-return {CATS,PRES0,DomainError,emptyState,normalizeState,baseDesdeEstado,simular,mesAnterior,tendencia,cierreMes,ingresoMensual,ingresoMensualPersona,pesos,balance,pagado,resumenMes,derived,applyOps};
+return {registrarModulo,v:{int,str,id,oneOf,person,date,bool,fail,MAX},CATS,PRES0,DomainError,emptyState,normalizeState,baseDesdeEstado,simular,mesAnterior,tendencia,cierreMes,ingresoMensual,ingresoMensualPersona,pesos,balance,pagado,resumenMes,derived,applyOps};
 });

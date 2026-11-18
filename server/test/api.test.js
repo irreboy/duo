@@ -260,3 +260,17 @@ test('delete elimina solo el par del actor aunque ambos propietarios usen el mis
   assert.equal(av.state.ingresos.some(x=>x.id==='dual1'&&x.p===0),false);assert.equal(av.state.recurrentes.some(x=>x.id==='dual2'&&x.p===0),false);
   assert.equal(bv.state.ingresos.some(x=>x.id==='dual1'&&x.p===1),true);assert.equal(bv.state.recurrentes.some(x=>x.id==='dual2'&&x.p===1),true);
 });
+
+test('módulos: Cine sincroniza y el servidor canoniza persona y preferencias',async()=>{
+  const {app}=mk(),a=(await post(app,'/api/households',{nombre:'Ana'})).json();
+  const b=(await post(app,'/api/join',{code:a.code,nombre:'Tomás'})).json();
+  let r=(await post(app,'/api/sync',{ops:[
+    op('mc001','modulo.set',{id:'cine',p:1,activo:false}),
+    op('mc002','cine.add',{id:'filmapi1',titulo:'Arrival',tipo:'pelicula',por:1}),
+    op('mc003','cine.ganas',{id:'filmapi1',p:1,v:true})
+  ]},a.token)).json();
+  assert.deepEqual(r.state.modulos.cine,[false,true]);
+  assert.equal(r.state.cine[0].por,0);assert.deepEqual(r.state.cine[0].ganas,[0]);
+  r=(await app.inject({method:'GET',url:'/api/state',headers:{authorization:'Bearer '+b.token}})).json();
+  assert.equal(r.state.cine[0].titulo,'Arrival');assert.deepEqual(r.state.modulos.cine,[false,true]);
+});

@@ -153,7 +153,7 @@ function render(anim){
   }).join('');
 
   if(typeof renderSim==='function')renderSim();
-  renderMovs(rv);renderMetas(rv);renderPlan(rv);bgTarget();
+  renderMovs(rv);renderMetas(rv);renderPlan(rv);if(typeof renderModulos==='function')renderModulos();if(typeof renderCine==='function')renderCine();bgTarget();
   reveal($('#v-'+view));
 }
 function diaLbl(f){
@@ -221,7 +221,7 @@ function renderPlan(rv){
 const tabs=$('#tabs');
 function go(v){
   if(v===view)return;
-  view=v;$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);const tv=v==='sim'?'plan':v;
+  view=v;$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);const tv=v==='sim'?'plan':v==='cine'?'mas':v;
   $$('#tabs button').forEach((b,i)=>{b.classList.toggle('on',b.dataset.v===tv);if(b.dataset.v===tv)tabs.style.setProperty('--i',i)});
   scrollTo(0,0);replay($('#v-'+v));syncMini();
 }
@@ -495,12 +495,14 @@ dH.addEventListener('click',async e=>{
         S.metas.forEach(m=>mk('meta.add',{id:m.id,nombre:m.nombre,objetivo:m.objetivo,ahorrado:m.ahorrado}));
         S.ingresos.forEach(x=>{if(x.p===0)mk('ingreso.set',{...x});else omitidos++});
         S.recurrentes.forEach(x=>{if(x.p===0)mk('recurrente.set',{...x});else omitidos++});
+        S.cine.forEach(x=>{mk('cine.add',{id:x.id,titulo:x.titulo,tipo:x.tipo,por:0,...(x.anio?{anio:x.anio}:{}),...(x.tmdb?{tmdb:x.tmdb}:{}),...(x.poster?{poster:x.poster}:{}),...(x.sinopsis?{sinopsis:x.sinopsis}:{})});if(x.estado!=='pendiente')mk('cine.estado',{id:x.id,estado:x.estado});if(x.ganas.includes(0))mk('cine.ganas',{id:x.id,p:0,v:true});if(x.rating[0])mk('cine.rating',{id:x.id,p:0,r:x.rating[0]})});
+        mk('modulo.set',{id:'cine',p:0,activo:S.modulos.cine[0]});
       }
       S.favs.forEach(f=>mk('fav.add',f));(S.categorias||[]).forEach(c=>mk('cat.add',c));
       outbox=ops;saveOutbox();hogarRender();await flush();hogarRender();if(omitidos)toast(`Se omitieron ${omitidos} registros de ${S.personas[1].n}; debe agregarlos desde su dispositivo.`);
     }else{
       const code=$('#hgCode').value.trim();if(!code){hgErr('Escribe el código');e.target.disabled=false;return}
-      if(!S.demo&&(S.gastos.length||S.ingresos.length||S.recurrentes.length)&&!confirm('Tus datos locales se reemplazarán por los del hogar. ¿Continuar?')){e.target.disabled=false;return}
+      if(!S.demo&&(S.gastos.length||S.ingresos.length||S.recurrentes.length||S.cine.length)&&!confirm('Tus datos locales se reemplazarán por los del hogar. ¿Continuar?')){e.target.disabled=false;return}
       link={base,token:null};
       const j=await api('/api/join',{method:'POST',body:JSON.stringify({code,nombre})});
       link={base,token:j.token,p:j.p,code:j.code};localStorage.setItem(LK,JSON.stringify(link));outbox=[];saveOutbox();
