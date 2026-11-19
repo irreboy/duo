@@ -1,1 +1,1 @@
-{"name":"duo-server","version":"0.1.0","private":true,"type":"commonjs","engines":{"node":">=20"},"scripts":{"start":"node src/index.js","test":"node --test \"test/*.test.js\""},"dependencies":{"fastify":"^5.0.0"}}
+{"name":"duo-server","version":"0.1.0","private":true,"type":"commonjs","engines":{"node":">=20"},"scripts":{"start":"node src/index.js","test":"node --test \"test/*.test.js\"","seed":"node seed/seed.js"},"dependencies":{"fastify":"^5.0.0"}}
