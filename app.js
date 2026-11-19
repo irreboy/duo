@@ -221,7 +221,7 @@ function renderPlan(rv){
 const tabs=$('#tabs');
 function go(v){
   if(v===view)return;
-  view=v;$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);const tv=v==='sim'?'plan':v==='cine'?'mas':v;
+  view=v;document.body.classList.toggle('cine-world',v==='cine');$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);const tv=v==='sim'?'plan':v==='cine'?'mas':v;
   $$('#tabs button').forEach((b,i)=>{b.classList.toggle('on',b.dataset.v===tv);if(b.dataset.v===tv)tabs.style.setProperty('--i',i)});
   scrollTo(0,0);replay($('#v-'+v));syncMini();
 }

@@ -28,9 +28,9 @@ OJO: el puerto 3000 lo usa Metabase en esta maquina.
 - `main` quedó guardado en `d15e40b` y marcado con el tag `duo-simple`; esta rama puede descartarse sin tocar esa línea base.
 - Marco modular: cada módulo registra su slice y operaciones en `domain.js`; su visibilidad se configura por persona y los datos compartidos no se borran al ocultarlo.
 - Navegación: Metas vive dentro de Plan; la cuarta pestaña es Más. Cine abre como mundo propio y Biblia queda anunciada, aún sin implementar.
-- Cine v1: lista compartida offline-first, película/serie, estado pendiente/elegida/vista, ganas por persona, una sola elegida y calificación individual. Alta manual operativa; búsqueda TMDB pendiente de llave y endpoint cacheado en servidor.
-- Seguridad: servidor canoniza la persona en preferencias, ganas, calificación y autoría. Al crear o unirse a un hogar se conservan/advierten los datos locales de Cine.
-- Cache PWA `duo2-v10`; 66 tests pasan. Verificado en navegador móvil a 390x844 y escritorio a 1280x850.
+- Cine v2: mundo propio adaptado al lenguaje oscuro de Dúo, con cartelera protagonista, tablero por estado, votos por persona, una sola elegida, calificación individual y sala sincronizada (espera a ambos, inicio compartido y temporizador). Alta manual operativa; búsqueda TMDB queda preparada pero requiere llave y endpoint cacheado en servidor.
+- Seguridad: servidor canoniza la persona en preferencias, ganas, calificación, autoría y estado listo de la sala; fija además la hora compartida de inicio. Al crear o unirse a un hogar se conservan/advierten los datos locales de Cine.
+- Cache PWA `duo2-v11`; 68 tests pasan. Verificado en navegador móvil a 390x844 y escritorio a 1280x850, incluida la transición de sala en espera a función en vivo.
 
 ## Pendiente
 - Orden acordado (siguiente): seguridad del token (rotar/revocar) + push; repo Postgres; modo individual (hogar de 1 persona, hoy se simula con B sin ingresos).

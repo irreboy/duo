@@ -22,6 +22,22 @@ test('cada persona guarda sus ganas y calificación',()=>{
   assert.deepEqual(s.cine[0].ganas,[1]);assert.equal(s.cine[0].nota,'Para verla el viernes');
 });
 
+test('la sala espera a ambos y comienza con una hora compartida',()=>{
+  const s=st();D.applyOps(s,[op('os001','cine.add',{id:'film41',titulo:'Her',tipo:'pelicula',por:0}),op('os002','cine.sala',{id:'film41',estado:'esperando'})]);
+  assert.deepEqual(s.cine[0].sala,{estado:'esperando',listos:[],inicio:null});
+  D.applyOps(s,[op('os003','cine.listo',{id:'film41',p:0,v:true,ahora:1000})]);
+  assert.deepEqual(s.cine[0].sala,{estado:'esperando',listos:[0],inicio:null});
+  D.applyOps(s,[op('os004','cine.listo',{id:'film41',p:1,v:true,ahora:2500})]);
+  assert.deepEqual(s.cine[0].sala,{estado:'en_vivo',listos:[0,1],inicio:2500});
+});
+
+test('solo puede haber una sala activa y al cerrarla se reinicia',()=>{
+  const s=st();D.applyOps(s,[op('os101','cine.add',{id:'film51',titulo:'Her',tipo:'pelicula',por:0}),op('os102','cine.add',{id:'film52',titulo:'Dune',tipo:'pelicula',por:1}),op('os103','cine.sala',{id:'film51',estado:'esperando'}),op('os104','cine.sala',{id:'film52',estado:'esperando'})]);
+  assert.equal(s.cine[0].sala.estado,'inactiva');assert.equal(s.cine[1].sala.estado,'esperando');
+  D.applyOps(s,[op('os105','cine.sala',{id:'film52',estado:'inactiva'})]);
+  assert.deepEqual(s.cine[1].sala,{estado:'inactiva',listos:[],inicio:null});
+});
+
 test('Cine rechaza datos inválidos sin mutar',()=>{
   const s=st(),bad=[
     op('ob001','cine.add',{id:'f1',titulo:'',tipo:'pelicula',por:0}),

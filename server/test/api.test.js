@@ -267,10 +267,12 @@ test('módulos: Cine sincroniza y el servidor canoniza persona y preferencias',a
   let r=(await post(app,'/api/sync',{ops:[
     op('mc001','modulo.set',{id:'cine',p:1,activo:false}),
     op('mc002','cine.add',{id:'filmapi1',titulo:'Arrival',tipo:'pelicula',por:1}),
-    op('mc003','cine.ganas',{id:'filmapi1',p:1,v:true})
+    op('mc003','cine.ganas',{id:'filmapi1',p:1,v:true}),
+    op('mc004','cine.sala',{id:'filmapi1',estado:'esperando'}),
+    op('mc005','cine.listo',{id:'filmapi1',p:1,v:true,ahora:1})
   ]},a.token)).json();
   assert.deepEqual(r.state.modulos.cine,[false,true]);
-  assert.equal(r.state.cine[0].por,0);assert.deepEqual(r.state.cine[0].ganas,[0]);
+  assert.equal(r.state.cine[0].por,0);assert.deepEqual(r.state.cine[0].ganas,[0]);assert.deepEqual(r.state.cine[0].sala.listos,[0]);
   r=(await app.inject({method:'GET',url:'/api/state',headers:{authorization:'Bearer '+b.token}})).json();
   assert.equal(r.state.cine[0].titulo,'Arrival');assert.deepEqual(r.state.modulos.cine,[false,true]);
 });

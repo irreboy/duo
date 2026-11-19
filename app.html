@@ -97,10 +97,21 @@
 
   <section class="view" id="v-cine" hidden>
     <button class="back-link" id="cineBack">← Todos los módulos</button>
-    <div class="cine-hero rv"><div><span class="tag">Nuestro cine</span><h1>La próxima historia<br>la elegimos juntos.</h1></div><button class="btn pri" id="btnCine">+ Agregar</button></div>
-    <div id="cineElegida"></div>
-    <div class="seg cine-filtros" id="cineFiltros"><button data-cf="pendiente" class="on">Por ver</button><button data-cf="vista">Vistas</button><button data-cf="todas">Todas</button></div>
-    <div class="cine-lista" id="cineLista"></div>
+    <header class="cine-titlebar rv">
+      <div><h1>Nuestra sala</h1><p id="cineSub">Las historias que elegimos entre los dos.</p></div>
+      <button class="btn pri" id="btnCine">+ Proponer</button>
+    </header>
+    <div class="cine-stage" id="cineHero"></div>
+    <div class="cine-stats" id="cineStats"></div>
+    <section class="cine-sala" id="cineSala" hidden></section>
+    <section class="cine-billboard rv">
+      <div class="cine-board-head"><div><h2>Cartelera compartida</h2><p>Propongan, voten y preparen la próxima función.</p></div></div>
+      <div class="cine-board" id="cineTablero">
+        <section class="cine-col" data-cine-col="pendiente"><header><span class="cine-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2h8l4 4v12l-4 4H8l-4-4V6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><strong>Por ver</strong><b id="cineNPendiente">0</b></header><div class="cine-lista" id="cinePendiente"></div></section>
+        <section class="cine-col chosen" data-cine-col="elegida"><header><span class="cine-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5z"/><circle cx="12" cy="12" r="10"/></svg></span><strong>Elegida</strong><b id="cineNElegida">0</b></header><div class="cine-lista" id="cineElegida"></div></section>
+        <section class="cine-col watched" data-cine-col="vista"><header><span class="cine-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><strong>Vistas</strong><b id="cineNVista">0</b></header><div class="cine-lista" id="cineVista"></div></section>
+      </div>
+    </section>
   </section>
 </main>
 

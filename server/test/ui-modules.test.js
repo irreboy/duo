@@ -8,8 +8,9 @@ test('carga el dominio de Cine antes del cliente y lo conserva offline',()=>{
   assert.ok(html.indexOf('mod-cine-domain.js')<html.indexOf('app.js'));assert.ok(html.indexOf('cine.js')>html.indexOf('app.js'));
   assert.match(sw,/mod-cine-domain\.js/);assert.match(sw,/cine\.js/);
 });
-test('Cine tiene formulario manual, filtros y configuración modular',()=>{
-  assert.match(html,/id="dCine"/);assert.match(html,/id="cineLista"/);assert.match(html,/data-module="cine"/);assert.match(html,/id="cineFiltros"/);
+test('Cine tiene cartelera protagonista, sala compartida y alta manual',()=>{
+  assert.match(html,/id="dCine"/);assert.match(html,/data-module="cine"/);
+  assert.match(html,/id="cineHero"/);assert.match(html,/id="cineStats"/);assert.match(html,/id="cineSala"/);assert.match(html,/id="cineTablero"/);
 });
 test('al vincular un hogar conserva Cine y advierte antes de reemplazarlo',()=>{
   const app=fs.readFileSync(path.join(root,'app.js'),'utf8');

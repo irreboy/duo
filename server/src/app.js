@@ -19,6 +19,7 @@ const puedeMutar=(s,op,p)=>{
 const prepararOp=(s,op,p)=>{
   if(op&&op.payload&&typeof op.payload==='object'){
     if(op.type==='modulo.set'||op.type==='cine.ganas'||op.type==='cine.rating')return {...op,payload:{...op.payload,p}};
+    if(op.type==='cine.listo')return {...op,payload:{...op.payload,p,ahora:Date.now()+3000}};
     if(op.type==='cine.add')return {...op,payload:{...op.payload,por:p}};
   }
   if(op&&['ingreso.del','recurrente.del','escenario.del'].includes(op.type)&&op.payload&&typeof op.payload==='object')return {...op,payload:{...op.payload,p}};
