@@ -24,7 +24,8 @@
   </header>
 
   <section class="view" id="v-resumen">
-    <div class="period"><span id="mesLbl"></span><i>libro compartido</i></div>
+    <div class="kicker"><span id="mesLbl"></span></div>
+    <div class="rojo-bar" id="rojoBar" hidden></div>
     <div class="hero card" id="hero">
       <div class="bal-txt" id="balTxt"></div>
       <div class="num" id="balNum">$0</div>
@@ -33,7 +34,7 @@
       <button class="btn pri" id="btnSaldar">Registrar pago entre nosotros</button>
     </div>
 
-    <h2 class="section-title rv">El pulso del mes</h2>
+    <div class="kicker rv"><span>02</span> Gasto del mes</div>
     <div class="card spend rv" id="spend">
       <div class="ringw">
         <svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="50" class="trk"/><circle cx="60" cy="60" r="50" class="prg" pathLength="100" transform="rotate(-90 60 60)"/></svg>
@@ -42,25 +43,22 @@
       <div class="spt"><span class="tag">Total conjunto</span><div class="num sm" id="spTot">$0</div><span class="spp" id="spPres"></span></div>
     </div>
 
-    <h2 class="section-title rv">Dónde se está yendo</h2>
+    <div class="kicker rv"><span>03</span> Últimos 6 meses</div>
+    <div class="card rv" id="tendencia"></div>
+
+    <div class="kicker rv"><span>04</span> Por categoría</div>
     <div id="cats" class="cats"></div>
   </section>
 
   <section class="view" id="v-movs" hidden>
-    <header class="view-title"><h1>Movimientos</h1><p>La historia del mes, movimiento por movimiento.</p></header>
+    <div class="kicker"><span>01</span> Movimientos</div>
     <div class="chips filt" id="filt"></div>
     <div id="movs"></div>
     <p class="nota hint">Desliza un movimiento hacia la izquierda para quitarlo.</p>
   </section>
 
-  <section class="view" id="v-metas" hidden>
-    <header class="view-title"><h1>Metas en común</h1><p>Lo que están construyendo entre los dos.</p></header>
-    <div id="metas" class="metas"></div>
-    <button class="btn" id="btnMeta">+ Nueva meta</button>
-  </section>
-
   <section class="view" id="v-plan" hidden>
-    <header class="view-title"><h1>Mapa del mes</h1><p>Lo que entra, lo comprometido y el espacio que queda.</p></header>
+    <div class="kicker"><span>04</span> Plan mensual</div>
     <div class="card plan-hero rv" id="planHero">
       <div class="plan-overline">Margen disponible</div>
       <div class="num" id="planMargen">$0</div>
@@ -72,12 +70,48 @@
     </div>
     <p class="privacy rv">Los detalles personales quedan privados; solo se comparte su impacto mensual.</p>
     <div id="planPrivado"></div>
+    <button class="card sim-entry rv" id="btnSim"><span class="ic" style="--s:46px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><span><strong>Simulador de escenarios</strong><small>¿Y si viene tu pareja? ¿Y si tienen un hijo? Pruébalo sin tocar tu plan.</small></span></button>
     <div class="plan-head rv"><div><span class="tag">Entradas mensuales</span><h2>Ingresos</h2></div><button class="btn compact" id="btnIngreso">+ Agregar</button></div>
     <div class="plan-list" id="planIngresos"></div>
     <div class="plan-head rv"><div><span class="tag">Compromisos</span><h2>Gastos fijos</h2></div><button class="btn compact" id="btnRecurrente">+ Agregar</button></div>
     <div class="plan-list" id="planRecurrentes"></div>
     <div class="plan-head rv"><div><span class="tag">Límites compartidos</span><h2>Presupuesto</h2></div><button class="btn compact" id="btnPresupuesto">Editar</button></div>
     <div class="card budget-card rv" id="planPresupuesto"></div>
+    <div class="plan-head rv"><div><span class="tag">Construir juntos</span><h2>Metas en común</h2></div><button class="btn compact" id="btnMeta">+ Nueva</button></div>
+    <div id="planMetas"><div id="metas" class="metas"></div></div>
+  </section>
+
+  <section class="view" id="v-sim" hidden>
+    <div class="kicker"><span>05</span> Simulador</div>
+    <div id="simBody"></div>
+  </section>
+
+  <section class="view" id="v-mas" hidden>
+    <div class="kicker"><span>04</span> Su espacio</div>
+    <div class="mod-hero rv"><span class="tag">Dúo crece con ustedes</span><h1>Solo lo que les hace sentido.</h1><p>Activa cada mundo en tu dispositivo. Los datos compartidos no se borran si lo ocultas.</p></div>
+    <div class="mod-grid" id="modGrid">
+      <article class="module-card cine-mod rv" data-module="cine"><button class="module-open" data-open-module="cine"><span class="module-orbit"><i></i><i></i><b>▶</b></span><span><small>Catálogo compartido</small><strong>Cine</strong><em>Qué queremos ver, qué elegimos y qué nos gustó.</em></span></button><label class="module-switch"><span>Mostrar para mí</span><input type="checkbox" data-module-toggle="cine"></label></article>
+      <article class="module-card biblia-mod rv"><div class="module-open disabled"><span class="module-orbit"><b>✦</b></span><span><small>Próximo módulo</small><strong>Biblia</strong><em>Lectura, versículo del día y oración compartida.</em></span></div><span class="coming">PRÓXIMAMENTE</span></article>
+    </div>
+  </section>
+
+  <section class="view" id="v-cine" hidden>
+    <button class="back-link" id="cineBack">← Todos los módulos</button>
+    <header class="cine-titlebar rv">
+      <div><h1>Nuestra sala</h1><p id="cineSub">Las historias que elegimos entre los dos.</p></div>
+      <button class="btn pri" id="btnCine">+ Proponer</button>
+    </header>
+    <div class="cine-stage" id="cineHero"></div>
+    <div class="cine-stats" id="cineStats"></div>
+    <section class="cine-sala" id="cineSala" hidden></section>
+    <section class="cine-billboard rv">
+      <div class="cine-board-head"><div><h2>Cartelera compartida</h2><p>Propongan, voten y preparen la próxima función.</p></div></div>
+      <div class="cine-board" id="cineTablero">
+        <section class="cine-col" data-cine-col="pendiente"><header><span class="cine-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2h8l4 4v12l-4 4H8l-4-4V6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><strong>Por ver</strong><b id="cineNPendiente">0</b></header><div class="cine-lista" id="cinePendiente"></div></section>
+        <section class="cine-col chosen" data-cine-col="elegida"><header><span class="cine-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5z"/><circle cx="12" cy="12" r="10"/></svg></span><strong>Elegida</strong><b id="cineNElegida">0</b></header><div class="cine-lista" id="cineElegida"></div></section>
+        <section class="cine-col watched" data-cine-col="vista"><header><span class="cine-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><strong>Vistas</strong><b id="cineNVista">0</b></header><div class="cine-lista" id="cineVista"></div></section>
+      </div>
+    </section>
   </section>
 </main>
 
@@ -87,45 +121,58 @@
 <div class="dock">
   <nav class="tabs" id="tabs" aria-label="Secciones">
     <i class="ind"></i>
-    <button data-v="resumen" class="on">Resumen</button>
-    <button data-v="movs"><span class="tab-long">Movimientos</span><span class="tab-short">Movs</span></button>
-    <button data-v="metas">Metas</button>
-    <button data-v="plan">Plan</button>
+    <button data-v="resumen" class="on"><b>01</b>Resumen</button>
+    <button data-v="movs"><b>02</b><span class="tab-long">Movimientos</span><span class="tab-short">Movs</span></button>
+    <button data-v="plan"><b>03</b>Plan</button>
+    <button data-v="mas"><b>04</b>Más</button>
   </nav>
-  <button class="register" id="fab"><span aria-hidden="true">＋</span> Registrar</button>
+  <button class="plus" id="fab" aria-label="Agregar gasto">+</button>
 </div>
-
-<dialog class="create-menu" id="dRegistrar" aria-labelledby="registrarTitulo">
-  <div class="create-head"><div><div class="kicker" id="registrarTitulo">Registrar</div><p>¿Qué movimiento quieres agregar?</p></div><button type="button" class="icon-close" id="closeRegistrar" aria-label="Cerrar">×</button></div>
-  <div class="create-options">
-    <button type="button" data-create="gasto"><span class="create-icon">$</span><span><b>Gasto</b><small>Compra, cuenta o salida</small></span></button>
-    <button type="button" data-create="ingreso"><span class="create-icon">＋</span><span><b>Ingreso</b><small>Sueldo u otro ingreso</small></span></button>
-    <button type="button" data-create="pago"><span class="create-icon">↔</span><span><b>Pago entre nosotros</b><small>Reducir una deuda pendiente</small></span></button>
-  </div>
-</dialog>
 
 <dialog class="sheet" id="dGasto">
   <form id="fGasto" method="dialog">
     <div class="grab"></div>
-    <div class="kicker">Nuevo gasto</div>
-    <label class="amt"><span>Monto (CLP)</span><div class="amt-w"><b>$</b><input id="inMonto" name="monto" inputmode="numeric" autocomplete="off" placeholder="0" required></div></label>
-    <label>Descripción o comercio<input name="desc" maxlength="60" autocomplete="off" placeholder="Ej. pañales, Jumbo, arriendo…"></label>
-    <div class="shortcut-head"><div><div class="lbl">Frecuentes</div><small>Completa descripción y categoría</small></div><div class="qa-arrows"><button type="button" id="qaPrev" aria-label="Ver anteriores">←</button><button type="button" id="qaNext" aria-label="Ver más">→</button></div></div>
-    <div class="qa-wrap"><div class="qa" id="qa"></div></div>
+    <div class="kicker" id="gTitle">Nuevo gasto</div>
+    <div class="lbl">Atajos</div>
+    <div class="qa-w" id="qaw"><button type="button" class="qa-b l" aria-label="Atajos anteriores" hidden>‹</button><div class="qa" id="qa" tabindex="0"></div><button type="button" class="qa-b r" aria-label="Más atajos" hidden>›</button></div>
     <div class="catpanel" id="catPanel" hidden>
       <input id="catQ" placeholder="Buscar marca o gasto…" autocomplete="off">
       <div class="seg" id="catTabs"><button type="button" data-t="todos" class="on">Todos</button><button type="button" data-t="comun">Comunes</button><button type="button" data-t="marca">Marcas</button></div>
       <div class="cgrid" id="cgrid"></div>
     </div>
+    <label class="amt"><span>Monto (CLP)</span><div class="amt-w"><b>$</b><input id="inMonto" name="monto" inputmode="numeric" autocomplete="off" placeholder="0" required></div></label>
+    <label>Descripción<input name="desc" maxlength="60" autocomplete="off" placeholder="¿En qué fue?"></label>
+    <label id="lbFecha" hidden>Fecha<input type="date" name="f"></label>
     <button type="button" class="favbtn" id="btnFav" hidden></button>
-    <div class="lbl">Categoría</div><div class="chips category-chips" id="chCat"></div>
-    <button type="button" class="new-category-trigger" id="btnNuevaCat">＋ Nueva categoría</button>
-    <div class="new-category" id="newCategory" hidden><input id="catNueva" maxlength="30" autocomplete="off" placeholder="Ej. Bebé, Mascotas…"><button type="button" class="btn pri" id="saveCategory">Crear</button></div>
+    <div class="lbl">Categoría</div><div class="chips" id="chCat"></div>
     <div class="lbl">Pagó</div><div class="seg" id="sgPay"></div>
     <div class="lbl">División</div>
-    <div class="seg division-seg" id="sgDiv"><button type="button" data-v="igual" class="on">50 / 50</button><button type="button" data-v="prop">Proporcional</button><button type="button" data-v="solo">Solo quien pagó</button></div>
+    <div class="seg" id="sgDiv"><button type="button" data-v="igual" class="on">50 / 50</button><button type="button" data-v="prop">Proporcional</button></div>
     <p class="preview" id="pv"></p>
-    <div class="acts form-actions"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok" id="btnGuardar">Registrar gasto</button></div>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok" id="btnGuardar">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog class="cierre-dlg" id="dCierre" aria-label="Cierre de mes"><button class="cclose" onclick="this.closest('dialog').close()" aria-label="Cerrar">×</button><div id="cierreBody"></div></dialog>
+
+<dialog class="sheet" id="dCat">
+  <form id="fCat" method="dialog">
+    <div class="grab"></div><div class="kicker">Nueva categoría</div>
+    <label>Nombre<input name="n" maxlength="24" required autocomplete="off" placeholder="Mascotas, Hijos, Plantas…"></label>
+    <div class="lbl">Ícono</div><div class="icgrid" id="icGrid"></div>
+    <div id="catPropias"></div>
+    <p class="hg-err" id="catErr"></p>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Crear</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="dCine">
+  <form id="fCine" method="dialog">
+    <div class="grab"></div><div class="kicker">Agregar a nuestro cine</div>
+    <label>Título<input name="titulo" maxlength="80" required autocomplete="off" placeholder="Una película o serie…"></label>
+    <div class="form-grid"><label>Tipo<select name="tipo"><option value="pelicula">Película</option><option value="serie">Serie</option></select></label><label>Año <span class="optional">opcional</span><input name="anio" type="number" min="1880" max="2100" inputmode="numeric"></label></div>
+    <p class="nota cine-api-note">La búsqueda en el catálogo de TMDB se conectará al servidor cuando agreguemos la llave. Por ahora puedes sumar cualquier título a mano.</p>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Agregar</button></div>
   </form>
 </dialog>
 
@@ -161,8 +208,8 @@
     <input type="hidden" name="id">
     <label>Nombre<input name="nombre" required maxlength="60" autocomplete="off" placeholder="Sueldo, honorarios…"></label>
     <label class="amt"><span>Monto (CLP)</span><div class="amt-w"><b>$</b><input id="inIngresoMonto" name="monto" inputmode="numeric" autocomplete="off" required></div></label>
-    <div class="lbl" id="lblIngresoFrecuencia">Frecuencia</div><div class="seg" data-seg="frecuencia" role="group" aria-labelledby="lblIngresoFrecuencia"><button type="button" data-value="mensual">Mensual</button><button type="button" data-value="quincenal">Quincenal</button><button type="button" data-value="semanal">Semanal</button></div>
-    <div class="lbl" id="lblIngresoVis">Visibilidad</div><div class="seg" data-seg="vis" role="group" aria-labelledby="lblIngresoVis"><button type="button" data-value="compartido">Compartido</button><button type="button" data-value="personal">Personal</button></div>
+    <div class="lbl">Frecuencia</div><div class="seg" data-seg="frecuencia"><button type="button" data-value="mensual">Mensual</button><button type="button" data-value="quincenal">Quincenal</button><button type="button" data-value="semanal">Semanal</button></div>
+    <div class="lbl">Visibilidad</div><div class="seg" data-seg="vis"><button type="button" data-value="compartido">Compartido</button><button type="button" data-value="personal">Personal</button></div>
     <label class="owner-field">Dueño<select name="p"></select></label>
     <label class="switch-row"><span><b>Ingreso activo</b><small>Inclúyelo en el plan mensual</small></span><input name="activo" type="checkbox" checked></label>
     <p class="preview" id="ingresoEq"></p>
@@ -177,8 +224,8 @@
     <label>Nombre<input name="nombre" required maxlength="60" autocomplete="off" placeholder="Arriendo, internet…"></label>
     <label class="amt"><span>Monto mensual (CLP)</span><div class="amt-w"><b>$</b><input id="inRecurrenteMonto" name="monto" inputmode="numeric" autocomplete="off" required></div></label>
     <div class="form-grid"><label>Categoría<select name="cat"></select></label><label>Día de cobro<input name="dia" type="number" inputmode="numeric" min="1" max="31" required></label></div>
-    <div class="lbl" id="lblRecurrenteMedio">Medio de pago</div><div class="seg" data-seg="medio" role="group" aria-labelledby="lblRecurrenteMedio"><button type="button" data-value="directo">Directo</button><button type="button" data-value="tarjeta">Tarjeta</button></div>
-    <div class="lbl" id="lblRecurrenteVis">Visibilidad</div><div class="seg" data-seg="vis" role="group" aria-labelledby="lblRecurrenteVis"><button type="button" data-value="compartido">Compartido</button><button type="button" data-value="personal">Personal</button></div>
+    <div class="lbl">Medio de pago</div><div class="seg" data-seg="medio"><button type="button" data-value="directo">Directo</button><button type="button" data-value="tarjeta">Tarjeta</button></div>
+    <div class="lbl">Visibilidad</div><div class="seg" data-seg="vis"><button type="button" data-value="compartido">Compartido</button><button type="button" data-value="personal">Personal</button></div>
     <label class="owner-field">Dueño<select name="p"></select></label>
     <label class="switch-row"><span><b>Gasto activo</b><small>Inclúyelo en los compromisos</small></span><input name="activo" type="checkbox" checked></label>
     <div class="acts edit-acts"><button type="button" class="btn danger delete-record" data-kind="recurrente" hidden>Eliminar</button><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Guardar</button></div>
@@ -201,13 +248,29 @@
     <div class="pair"><label>Persona A<input name="n0" required maxlength="20"></label><label>Ingreso legado A<input name="i0" type="number" min="0" inputmode="numeric"></label></div>
     <div class="pair"><label>Persona B<input name="n1" required maxlength="20"></label><label>Ingreso legado B<input name="i1" type="number" min="0" inputmode="numeric"></label></div>
     <p class="nota" id="ajustesNota">Agrega los ingresos recurrentes desde Plan. Estos valores se conservan para compatibilidad y división proporcional.</p>
+    <div class="amb">
+      <div class="kicker">Ambiente</div>
+      <div class="lbl">Celebraciones</div><div class="seg" data-amb="celebra"><button type="button" data-v="off">Apagadas</button><button type="button" data-v="sutil">Sutil</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="epica">Épica</button></div>
+      <div class="lbl">Números rojos</div><div class="seg" data-amb="rojo"><button type="button" data-v="off">Ninguno</button><button type="button" data-v="sutil">Sutil</button><button type="button" data-v="marcado">Marcado</button></div>
+      <div class="lbl">Alertas de presupuesto</div><div class="seg" data-amb="alerta"><button type="button" data-v="off">Ninguna</button><button type="button" data-v="80">Al 80%</button><button type="button" data-v="100">Al pasarse</button></div>
+      <div class="lbl">Vibración</div><div class="seg" data-amb="vibra"><button type="button" data-v="on">Sí</button><button type="button" data-v="off">No</button></div>
+      <button type="button" class="favbtn" id="ambProbar">Probar celebración</button>
+      <p class="nota">Se guarda solo en este dispositivo. Si tu sistema pide menos movimiento, las animaciones se reducen solas.</p>
+    </div>
     <div class="acts"><button class="btn danger" value="reset" formnovalidate>Borrar todo</button><button class="btn pri" value="ok">Guardar</button></div>
   </form>
 </dialog>
 
 <script src="domain.js"></script>
+<script src="mod-cine-domain.js"></script>
 <script src="icons.js"></script>
 <script src="catalog.js"></script>
 <script src="app.js"></script>
+<script src="cine.js"></script>
+<script src="sim.js"></script>
+<script src="cierre.js"></script>
+<script src="sheets.js"></script>
+<script src="categorias.js"></script>
+<script src="ambiente.js"></script>
 </body>
 </html>
