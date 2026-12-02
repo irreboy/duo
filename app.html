@@ -169,10 +169,16 @@
 <dialog class="sheet" id="dCine">
   <form id="fCine" method="dialog">
     <div class="grab"></div><div class="kicker">Agregar a nuestro cine</div>
-    <label>Título<input name="titulo" maxlength="80" required autocomplete="off" placeholder="Una película o serie…"></label>
+    <div class="cine-search-box">
+      <label>Buscar en TMDB<div class="cine-search-row"><input id="cineQ" maxlength="80" autocomplete="off" placeholder="Película o serie…"><button class="btn pri" id="cineBuscar" type="button">Buscar</button></div></label>
+      <div id="cineSearch" class="cine-search-results"></div>
+      <p id="cineSearchMsg" class="nota" role="status" aria-live="polite"></p>
+      <p class="cine-attribution">Este producto utiliza TMDB y las APIs de TMDB, pero no está respaldado, certificado ni aprobado por TMDB.</p>
+    </div>
+    <div class="cine-or"><span>o agrégala manualmente</span></div>
+    <label>Título<input name="titulo" maxlength="80" autocomplete="off" placeholder="Una película o serie…"></label>
     <div class="form-grid"><label>Tipo<select name="tipo"><option value="pelicula">Película</option><option value="serie">Serie</option></select></label><label>Año <span class="optional">opcional</span><input name="anio" type="number" min="1880" max="2100" inputmode="numeric"></label></div>
-    <p class="nota cine-api-note">La búsqueda en el catálogo de TMDB se conectará al servidor cuando agreguemos la llave. Por ahora puedes sumar cualquier título a mano.</p>
-    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Agregar</button></div>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Agregar manualmente</button></div>
   </form>
 </dialog>
 

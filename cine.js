@@ -3,6 +3,7 @@
 let cineHeroIndex=0;
 const cineActor=()=>link?link.p:0;
 const cineOn=()=>S.modulos&&S.modulos.cine&&S.modulos.cine[cineActor()];
+let cineFound=[];
 const cineSala0=()=>({estado:'inactiva',listos:[],inicio:null});
 const cineNorm=x=>{if(!x.sala)x.sala=cineSala0();return x};
 const cinePosterUrl=x=>x.poster?`https://image.tmdb.org/t/p/w780${esc(x.poster)}`:'';
@@ -78,8 +79,21 @@ function renderCine(){
 $('[data-open-module="cine"]').onclick=()=>cineOn()?go('cine'):toast('Activa Cine para mostrar este módulo');
 $('[data-module-toggle="cine"]').onchange=e=>{dispatch('modulo.set',{id:'cine',p:cineActor(),activo:e.target.checked});if(!e.target.checked&&view==='cine')go('mas')};
 $('#cineBack').onclick=()=>go('mas');
-$('#btnCine').onclick=()=>{$('#fCine').reset();$('#dCine').showModal()};
-$('#fCine').addEventListener('submit',e=>{e.preventDefault();if(e.submitter&&e.submitter.value==='cancel'){$('#dCine').close();return}const f=e.currentTarget,pl={id:uid('film'),titulo:f.titulo.value.trim(),tipo:f.tipo.value,por:cineActor()};if(f.anio.value)pl.anio=+f.anio.value;if(dispatch('cine.add',pl)){$('#dCine').close();toast('Agregada a su cartelera')}});
+function cineRenderSearch(){
+  const host=$('#cineSearch');host.innerHTML=cineFound.map((x,i)=>`<article class="cine-search-card"><div class="cine-search-poster">${x.poster?`<img src="https://image.tmdb.org/t/p/w185${esc(x.poster)}" alt="" loading="lazy">`:`<span>${esc(x.titulo.slice(0,1))}</span>`}</div><div><strong>${esc(x.titulo)}</strong><small>${x.tipo==='serie'?'Serie':'Película'}${x.anio?' · '+x.anio:''}</small>${x.sinopsis?`<p>${esc(x.sinopsis)}</p>`:''}</div><button class="btn compact" type="button" data-tmdb-add="${i}">Agregar</button></article>`).join('');
+}
+async function cineSearch(){
+  const q=$('#cineQ').value.trim(),msg=$('#cineSearchMsg'),btn=$('#cineBuscar');if(q.length<2){msg.textContent='Escribe al menos 2 caracteres.';return}
+  btn.disabled=true;btn.textContent='Buscando…';msg.textContent='';cineFound=[];cineRenderSearch();
+  try{const base=link&&link.base?link.base.replace(/\/$/,''):'';const r=await fetch(`${base}/api/tmdb/search?q=${encodeURIComponent(q)}`);const j=await r.json();if(!r.ok)throw new Error(j.error||'No pudimos consultar TMDB');cineFound=j.results||[];cineRenderSearch();msg.textContent=cineFound.length?'':`No encontramos “${q}”. Puedes agregarla manualmente.`}
+  catch(err){msg.textContent=err.message==='catálogo TMDB no configurado'?'Falta configurar la llave de TMDB en el servidor. Mientras tanto puedes agregarla manualmente.':err.message}
+  finally{btn.disabled=false;btn.textContent='Buscar'}
+}
+$('#btnCine').onclick=()=>{$('#fCine').reset();cineFound=[];cineRenderSearch();$('#cineSearchMsg').textContent='';$('#dCine').showModal();setTimeout(()=>$('#cineQ').focus(),80)};
+$('#cineBuscar').onclick=cineSearch;
+$('#cineQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cineSearch()}});
+$('#cineSearch').onclick=e=>{const b=e.target.closest('[data-tmdb-add]');if(!b)return;const x=cineFound[+b.dataset.tmdbAdd];if(!x)return;const pl={id:uid('film'),titulo:x.titulo,tipo:x.tipo,por:cineActor(),tmdb:x.tmdb};if(x.anio)pl.anio=x.anio;if(x.poster)pl.poster=x.poster;if(x.sinopsis)pl.sinopsis=x.sinopsis;if(dispatch('cine.add',pl)){$('#dCine').close();toast('Agregada desde TMDB')}};
+$('#fCine').addEventListener('submit',e=>{e.preventDefault();if(e.submitter&&e.submitter.value==='cancel'){$('#dCine').close();return}const f=e.currentTarget,titulo=f.titulo.value.trim();if(!titulo){toast('Escribe un título o búscalo en TMDB');return}const pl={id:uid('film'),titulo,tipo:f.tipo.value,por:cineActor()};if(f.anio.value)pl.anio=+f.anio.value;if(dispatch('cine.add',pl)){$('#dCine').close();toast('Agregada a su cartelera')}});
 $('#cineHero').onclick=e=>{
   if(e.target.closest('[data-cine-add]')){$('#btnCine').click();return}
   const slide=e.target.closest('[data-cine-slide]');if(slide){cineHeroIndex+=+slide.dataset.cineSlide;cineHero();return}

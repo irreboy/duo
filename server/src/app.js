@@ -46,9 +46,9 @@ const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
 // Solo estos archivos del directorio del cliente son públicos.
 const PUBLIC=/^\/(index\.html|app\.html|landing\.css|landing\.js|app\.css|app\.js|domain\.js|mod-cine-domain\.js|cine\.js|icons\.js|catalog\.js|sim\.js|cierre\.js|sheets\.js|categorias\.js|ambiente\.js|sw\.js|manifest\.webmanifest|icon\.svg|icon-(192|512)\.png|brands\/[a-z0-9]+\.webp)$/;
 
-function buildApp({repo,clientDir,logger=false}){
+function buildApp({repo,clientDir,logger=false,tmdbToken=process.env.TMDB_READ_ACCESS_TOKEN||'',tmdbApiKey=process.env.TMDB_API_KEY||'',tmdbFetch=globalThis.fetch}){
   const app=Fastify({logger,bodyLimit:256*1024,trustProxy:false});
-  const hits=new Map();
+  const hits=new Map(),tmdbCache=new Map();
   const limited=(ip,max=20)=>{const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length>max};
 
   app.addHook('onRequest',async(req,reply)=>{
@@ -64,6 +64,26 @@ function buildApp({repo,clientDir,logger=false}){
   };
 
   app.get('/api/health',async()=>({ok:true}));
+
+  app.get('/api/tmdb/search',async(req,reply)=>{
+    if(limited('tmdb:'+req.ip,30))return reply.code(429).send({error:'demasiadas búsquedas'});
+    const q=String(req.query&&req.query.q||'').trim();
+    if(q.length<2||q.length>80)return reply.code(400).send({error:'búsqueda inválida'});
+    if(!tmdbToken&&!tmdbApiKey)return reply.code(503).send({error:'catálogo TMDB no configurado'});
+    const key=q.toLocaleLowerCase('es'),cached=tmdbCache.get(key),now=Date.now();
+    if(cached&&cached.expires>now)return cached.body;
+    try{
+      const url='https://api.themoviedb.org/3/search/multi?query='+encodeURIComponent(q)+'&include_adult=false&language=es-CL&page=1'+(tmdbToken?'':'&api_key='+encodeURIComponent(tmdbApiKey));
+      const headers={accept:'application/json'};if(tmdbToken)headers.Authorization='Bearer '+tmdbToken;
+      const r=await tmdbFetch(url,{headers,signal:AbortSignal.timeout(7000)});
+      if(!r.ok)throw new Error('tmdb '+r.status);
+      const j=await r.json(),results=(Array.isArray(j.results)?j.results:[]).filter(x=>x&&['movie','tv'].includes(x.media_type)).slice(0,20).map(x=>{
+        const fecha=x.media_type==='movie'?x.release_date:x.first_air_date,titulo=x.media_type==='movie'?x.title:x.name;
+        return {tmdb:x.id,titulo:String(titulo||'').slice(0,80),tipo:x.media_type==='movie'?'pelicula':'serie',...(fecha&&/^\d{4}/.test(fecha)?{anio:+fecha.slice(0,4)}:{}),...(typeof x.poster_path==='string'&&/^\/[A-Za-z0-9_.-]+$/.test(x.poster_path)?{poster:x.poster_path}:{}),...(x.overview?{sinopsis:String(x.overview).slice(0,500)}:{})};
+      }).filter(x=>Number.isSafeInteger(x.tmdb)&&x.tmdb>0&&x.titulo);
+      const body={results};if(tmdbCache.size>=100)tmdbCache.delete(tmdbCache.keys().next().value);tmdbCache.set(key,{expires:now+15*60*1000,body});return body;
+    }catch(error){app.log.error({err:error},'TMDB search failed');return reply.code(502).send({error:'TMDB no disponible'})}
+  });
 
   app.post('/api/households',async(req,reply)=>{
     if(limited(req.ip))return reply.code(429).send({error:'demasiadas solicitudes'});
