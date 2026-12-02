@@ -1,6 +1,8 @@
 
 'use strict';
 const D=window.DuoDomain;
+const NATIVE=!!window.Capacitor?.isNativePlatform?.();
+document.documentElement.classList.toggle('native',NATIVE);
 const KEY='duo2-v1',LK='duo2-link',OB='duo2-outbox';
 const CATS=D.CATS,PRES0=D.PRES0;
 const allCats=()=>[...CATS,...(S.categorias||[]).map(c=>c.n)];
@@ -454,7 +456,7 @@ const dH=$('#dHogar');
 function hogarRender(){
   const b=$('#hogarBody');
   if(!link){
-    const dflt=location.protocol.startsWith('http')?location.origin:'http://localhost:3100';
+    const dflt=NATIVE?(window.DUO_API_BASE||''):(location.protocol.startsWith('http')?location.origin:'http://localhost:3100');
     const omit=S.ingresos.filter(x=>x.p===1).length+S.recurrentes.filter(x=>x.p===1).length;
     b.innerHTML=`<div class="hg-sec"><p class="nota" style="margin-top:0">Vincula este dispositivo para compartir los gastos con tu pareja. Sigue funcionando sin conexión y se sincroniza solo.</p>
       <label>Servidor<input id="hgBase" value="${esc(dflt)}" autocomplete="off"></label>
@@ -555,4 +557,4 @@ function frame(t){
 
 render(true);bgTarget();curA.splice(0,3,...tgA);curB.splice(0,3,...tgB);requestAnimationFrame(frame);
 setSync(link?'sync':'local');if(link)flush();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
+if(!NATIVE&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');

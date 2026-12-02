@@ -1,0 +1,28 @@
+{
+  "name": "duo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Dúo: PWA offline-first y aplicación Android personal",
+  "scripts": {
+    "test": "cd server && npm test",
+    "web:android": "node tools/build-android-web.mjs",
+    "android:sync": "npm run web:android && cap sync android",
+    "android:apk": "bash tools/android-apk.sh"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/irreboy/duo.git"
+  },
+  "author": "irreboy",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.0"
+  }
+}

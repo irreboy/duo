@@ -1,0 +1,13 @@
+{
+  "appId": "com.irreboy.duo",
+  "appName": "Dúo",
+  "webDir": "android-web",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#140E24"
+  }
+}

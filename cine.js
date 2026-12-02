@@ -85,7 +85,7 @@ function cineRenderSearch(){
 async function cineSearch(){
   const q=$('#cineQ').value.trim(),msg=$('#cineSearchMsg'),btn=$('#cineBuscar');if(q.length<2){msg.textContent='Escribe al menos 2 caracteres.';return}
   btn.disabled=true;btn.textContent='Buscando…';msg.textContent='';cineFound=[];cineRenderSearch();
-  try{const base=link&&link.base?link.base.replace(/\/$/,''):'';const r=await fetch(`${base}/api/tmdb/search?q=${encodeURIComponent(q)}`);const j=await r.json();if(!r.ok)throw new Error(j.error||'No pudimos consultar TMDB');cineFound=j.results||[];cineRenderSearch();msg.textContent=cineFound.length?'':`No encontramos “${q}”. Puedes agregarla manualmente.`}
+  try{const base=(link&&link.base?link.base:window.DUO_API_BASE||'').replace(/\/$/,'');if(!base)throw new Error('Configura el servidor en Hogar para buscar en TMDB');const r=await fetch(`${base}/api/tmdb/search?q=${encodeURIComponent(q)}`);const j=await r.json();if(!r.ok)throw new Error(j.error||'No pudimos consultar TMDB');cineFound=j.results||[];cineRenderSearch();msg.textContent=cineFound.length?'':`No encontramos “${q}”. Puedes agregarla manualmente.`}
   catch(err){msg.textContent=err.message==='catálogo TMDB no configurado'?'Falta configurar la llave de TMDB en el servidor. Mientras tanto puedes agregarla manualmente.':err.message}
   finally{btn.disabled=false;btn.textContent='Buscar'}
 }
